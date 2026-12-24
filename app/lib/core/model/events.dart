@@ -39,6 +39,9 @@ enum Ev {
   levelUp,
   auditDone,
   sceneRun,
+
+  /// Test tools in Settings.
+  testGrant,
   noticesRead,
   noticeCleared,
 }

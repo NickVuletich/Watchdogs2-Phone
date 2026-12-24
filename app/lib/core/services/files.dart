@@ -17,10 +17,11 @@ class Files {
   File photo(String name) => File(p.join(photos.path, p.basename(name)));
   File track(String name) => File(p.join(music.path, p.basename(name)));
 
-  int get used {
-    if (!root.existsSync()) return 0;
-    return root.listSync(recursive: true).whereType<File>().fold(0, (n, f) => n + f.lengthSync());
-  }
+  int get used => sizeOf(root);
+
+  static int sizeOf(Directory d) => d.existsSync()
+      ? d.listSync(recursive: true).whereType<File>().fold(0, (n, f) => n + f.lengthSync())
+      : 0;
 }
 
 final filesProvider = Provider<Files>((_) => throw UnimplementedError('files'));

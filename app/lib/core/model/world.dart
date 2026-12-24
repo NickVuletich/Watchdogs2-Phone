@@ -321,7 +321,7 @@ class World {
             quiet: true,
           );
         }
-      case Ev.photoTaken || Ev.photoDeleted || Ev.trackPlayed || Ev.auditDone || Ev.sceneRun:
+      case Ev.photoTaken || Ev.photoDeleted || Ev.trackPlayed || Ev.auditDone || Ev.sceneRun || Ev.testGrant:
         break;
       case Ev.challengeDone:
         challengesDone.add(e.str('challenge'));

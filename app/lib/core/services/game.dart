@@ -55,12 +55,8 @@ class Game extends Notifier<World> {
 
   @override
   World build() {
-    final w = World();
-    for (final e in ref.read(bootProvider).events) {
-      w.apply(e);
-    }
     ref.onDispose(_out.close);
-    return w;
+    return replay(ref.read(bootProvider).events);
   }
 
   // The world is changed in place, so every event counts as a change.
@@ -124,13 +120,23 @@ class Game extends Notifier<World> {
     await startIfNew();
   }
 
-  /// Loads a world from a restored backup.
-  void replace(List<GameEvent> events) {
+  static World replay(List<GameEvent> events) {
     final w = World();
     for (final e in events) {
       w.apply(e);
     }
-    state = w;
+    return w;
+  }
+
+  /// Replaces everything with a backup, in the database first.
+  Future<void> restore(List<GameEvent> events, Map<String, Map<String, Json>> docs) async {
+    await _queue;
+    await ref.read(storeProvider).restore(events, docs);
+    ref.read(bootProvider).docs
+      ..clear()
+      ..addAll(docs);
+    ref.invalidate(docsProvider);
+    state = replay(events);
   }
 }
 
@@ -153,6 +159,4 @@ class Docs extends Notifier<Map<String, Json>> {
     await ref.read(storeProvider).removeDoc(collection, id);
     state = {...state}..remove(id);
   }
-
-  void replace(Map<String, Json> all) => state = {...all};
 }

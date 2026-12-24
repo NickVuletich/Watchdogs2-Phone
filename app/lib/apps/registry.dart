@@ -9,11 +9,15 @@ import 'deck/deck.dart';
 import 'depot/depot.dart';
 import 'earshot/earshot.dart';
 import 'guide/guide.dart';
+import 'mirror/mirror.dart';
 import 'ops/ops.dart';
 import 'records/records.dart';
+import 'relay/relay.dart';
 import 'research/research.dart';
 import 'roll/roll.dart';
+import 'scope/scope.dart';
 import 'scout/scout.dart';
+import 'settings/settings.dart';
 import 'swarm/swarm.dart';
 import 'trace/trace.dart';
 import 'wheels/wheels.dart';
@@ -37,6 +41,10 @@ Widget buildApp(String id, String? sub, Map<String, String> q) => switch (id) {
   'depot' => DepotApp(app: sub),
   'guide' => GuideApp(page: sub),
   'records' => const RecordsApp(),
+  'settings' => SettingsApp(section: sub),
+  'scope' => const ScopeApp(),
+  'mirror' => const MirrorApp(),
+  'relay' => const RelayApp(),
   _ => const SizedBox(),
 };
 

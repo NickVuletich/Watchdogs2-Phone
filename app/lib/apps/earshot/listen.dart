@@ -24,7 +24,8 @@ abstract class Mic {
 }
 
 class PhoneMic implements Mic {
-  final _r = AudioRecorder();
+  // Made on first use, so opening Earshot does not wake the microphone.
+  late final _r = AudioRecorder();
   @override
   Future<Stream<Uint8List>?> open() async {
     if (!await _r.hasPermission()) return null;

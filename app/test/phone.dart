@@ -7,6 +7,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:halftone/apps/cam/cam.dart';
@@ -42,6 +43,7 @@ class Phone {
     List<GameEvent> events = const [],
     Map<String, Map<String, Json>> docs = const {},
     AudioEngine? audio,
+    List<Override> more = const [],
     Mic? mic,
   }) async {
     CityMap.plain = true;
@@ -92,6 +94,7 @@ class Phone {
           camerasProvider.overrideWithValue(() async => const []),
           engineProvider.overrideWithValue(audio ?? SilentAudio()),
           if (mic != null) micProvider.overrideWithValue(mic),
+          ...more,
         ],
         child: RepaintBoundary(key: key, child: const PhoneApp()),
       ),

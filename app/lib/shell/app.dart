@@ -11,6 +11,7 @@ import '../core/services/position.dart';
 import '../core/services/prefs.dart';
 import '../core/services/weather.dart';
 import '../design/tokens.dart';
+import 'intro.dart';
 import 'router.dart';
 
 class PhoneApp extends ConsumerStatefulWidget {
@@ -68,6 +69,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
       unawaited(on ? pos.startReal() : pos.stopReal());
     });
     final off = ref.watch(prefsProvider.select((p) => p.motion)) == MotionLevel.off;
+    final ready = ref.watch(prefsProvider.select((p) => p.intro));
     return MaterialApp.router(
       title: 'Halftone',
       debugShowCheckedModeBanner: false,
@@ -83,7 +85,8 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
               // Large text is followed up to the size the layouts can hold.
               textScaler: mq.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.35),
             ),
-            child: child!,
+            // Its own overlay, because this sits outside the router's.
+            child: ready ? child! : Overlay.wrap(child: const Intro()),
           ),
         );
       },

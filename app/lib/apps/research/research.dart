@@ -229,7 +229,7 @@ class _BranchLabel extends StatelessWidget {
     final turn = b.index * math.pi / 3 - math.pi / 2;
     final at = _mid + Offset(math.cos(turn), math.sin(turn)) * 82;
     return Positioned.fromRect(
-      rect: Rect.fromCenter(center: at, width: 96, height: 40),
+      rect: Rect.fromCenter(center: at, width: 104, height: 50),
       child: IgnorePointer(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -288,6 +288,8 @@ class _Node extends StatelessWidget {
             a.name,
             textAlign: TextAlign.center,
             maxLines: 2,
+            // Nodes have a fixed place on the tree. The full name is in the sheet.
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.12),
             style: Type.body(
               12.5,
               state == _State.far ? Hue.mute : Hue.paper,

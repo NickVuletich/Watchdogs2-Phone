@@ -403,7 +403,9 @@ class _Profile extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: [
               InkButton(
                 on ? 'Following' : 'Follow',
@@ -413,8 +415,7 @@ class _Profile extends ConsumerWidget {
                 onTap: () =>
                     ref.read(worldProvider.notifier).perform(Draft(Ev.followed, {'person': p.id, 'on': !on})),
               ),
-              if (p.crew) ...[
-                const SizedBox(width: 12),
+              if (p.crew)
                 InkButton(
                   'Message',
                   icon: Icons.chat_sharp,
@@ -422,7 +423,6 @@ class _Profile extends ConsumerWidget {
                   color: Hue.line,
                   onTap: () => context.push('/app/crew/${p.id}'),
                 ),
-              ],
             ],
           ),
           const SizedBox(height: 20),

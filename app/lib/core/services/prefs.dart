@@ -20,6 +20,9 @@ class Prefs {
 
   T _get<T>(String k, T or) => _j[k] is T ? _j[k]! as T : or;
 
+  /// The introduction has been seen.
+  bool get intro => _get('intro', false);
+
   String get name => _get('name', 'Proof');
   String get handle => _get('handle', 'proof');
 

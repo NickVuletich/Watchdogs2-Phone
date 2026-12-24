@@ -475,6 +475,7 @@ class PlacePin extends StatelessWidget {
             name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.12),
             style: Type.body(
               11,
               Hue.paper,
