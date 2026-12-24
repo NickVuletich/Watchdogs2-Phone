@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +11,7 @@ import '../../core/model/world.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/game.dart';
 import '../../core/services/prefs.dart';
+import '../../design/art.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 
@@ -40,14 +40,12 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
     vsync: this,
     duration: const Duration(milliseconds: 650),
   );
-  final _t = ValueNotifier<double>(0);
-  Ticker? _ticker;
+  late final _t = ArtClock(this);
   String? _action;
   bool _busy = false;
 
   @override
   void dispose() {
-    _ticker?.dispose();
     _hit.dispose();
     _t.dispose();
     super.dispose();
@@ -75,16 +73,7 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final w = ref.watch(worldProvider), now = ref.watch(tickProvider);
-    final move = canMove(context, ref);
-    if (move && _ticker == null) {
-      _ticker = createTicker((d) {
-        final t = d.inMilliseconds / 1000;
-        if (t - _t.value > 1 / 30) _t.value = t;
-      })..start();
-    } else if (!move) {
-      _ticker?.dispose();
-      _ticker = null;
-    }
+    _t.running = canMove(context, ref);
     final e = entityById[_picked]!, heat = w.heat(now);
     return AppPage(
       title: 'Trace',
@@ -130,7 +119,6 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
                           button: true,
                           selected: n.id == _picked,
                           label: w.scanned.contains(n.id) ? n.name : 'Unknown ${n.kind.name}',
-                          excludeSemantics: true,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: _busy
@@ -139,17 +127,19 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
                                     ref.tick();
                                     setState(() => _picked = n.id);
                                   },
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              child: Text(
-                                w.scanned.contains(n.id) || n.id == _picked ? n.name : '???',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Type.body(
-                                  11.5,
-                                  n.id == _picked ? Hue.paper : Hue.mute,
-                                  600,
-                                ).copyWith(backgroundColor: Hue.ink),
+                            child: ExcludeSemantics(
+                              child: Align(
+                                alignment: Alignment.bottomCenter,
+                                child: Text(
+                                  w.scanned.contains(n.id) || n.id == _picked ? n.name : '???',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Type.body(
+                                    11.5,
+                                    n.id == _picked ? Hue.paper : Hue.mute,
+                                    600,
+                                  ).copyWith(backgroundColor: Hue.ink),
+                                ),
                               ),
                             ),
                           ),
@@ -431,36 +421,37 @@ class _ActionTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${actionNames[action]}, $cost cycles${ok ? '' : '. $block'}',
-      excludeSemantics: true,
       child: GestureDetector(
         onTap: onResearch ?? onTap,
-        child: Container(
-          width: 104,
-          margin: const EdgeInsets.only(right: 8),
-          padding: const EdgeInsets.all(9),
-          color: ok ? color : Hue.ink3,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    onResearch != null ? Icons.lock_sharp : _actionIcon[action],
-                    size: 22,
-                    color: ok ? Hue.ink : Hue.mute,
-                  ),
-                  const Spacer(),
-                  Text('$cost', style: Type.state(15, ok ? Hue.ink : Hue.mute)),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                actionNames[action]!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Type.strong(14.5, ok ? Hue.ink : Hue.mute),
-              ),
-            ],
+        child: ExcludeSemantics(
+          child: Container(
+            width: 104,
+            margin: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsets.all(9),
+            color: ok ? color : Hue.ink3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      onResearch != null ? Icons.lock_sharp : _actionIcon[action],
+                      size: 22,
+                      color: ok ? Hue.ink : Hue.mute,
+                    ),
+                    const Spacer(),
+                    Text('$cost', style: Type.state(15, ok ? Hue.ink : Hue.mute)),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  actionNames[action]!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Type.strong(14.5, ok ? Hue.ink : Hue.mute),
+                ),
+              ],
+            ),
           ),
         ),
       ),

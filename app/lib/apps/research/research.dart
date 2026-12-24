@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../core/model/world.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/game.dart';
 import '../../core/services/prefs.dart';
+import '../../design/art.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 
@@ -43,8 +43,7 @@ class _ResearchAppState extends ConsumerState<ResearchApp> with TickerProviderSt
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
-  final _flow = ValueNotifier<double>(0);
-  Ticker? _ticker;
+  late final _flow = ArtClock(this);
   Matrix4Tween? _path;
   Size _box = Size.zero;
   String? _picked, _bursting;
@@ -62,7 +61,6 @@ class _ResearchAppState extends ConsumerState<ResearchApp> with TickerProviderSt
 
   @override
   void dispose() {
-    _ticker?.dispose();
     _fly.dispose();
     _burst.dispose();
     _view.dispose();
@@ -106,16 +104,7 @@ class _ResearchAppState extends ConsumerState<ResearchApp> with TickerProviderSt
   @override
   Widget build(BuildContext context) {
     final w = ref.watch(worldProvider), game = ref.read(worldProvider.notifier);
-    final move = canMove(context, ref);
-    if (move && _ticker == null) {
-      _ticker = createTicker((d) {
-        final t = d.inMilliseconds / 1000;
-        if (t - _flow.value > 1 / 30) _flow.value = t;
-      })..start();
-    } else if (!move) {
-      _ticker?.dispose();
-      _ticker = null;
-    }
+    _flow.running = canMove(context, ref);
     final picked = abilityById[_picked];
     return AppPage(
       title: 'Research',
@@ -263,40 +252,41 @@ class _Node extends StatelessWidget {
           _State.ready => 'ready to unlock',
           _ => 'locked',
         }}',
-    excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        children: [
-          SizedBox(
-            width: 68,
-            height: 68,
-            child: CustomPaint(
-              painter: _HexPainter(a.branch.color, state, picked),
-              child: Center(
-                child: state == _State.got
-                    ? Icon(abilityIcon(a), color: Hue.ink, size: 28)
-                    : state == _State.far
-                    ? Icon(abilityIcon(a), color: Hue.line, size: 26)
-                    : Icon(abilityIcon(a), color: a.branch.color, size: 26),
+      child: ExcludeSemantics(
+        child: Column(
+          children: [
+            SizedBox(
+              width: 68,
+              height: 68,
+              child: CustomPaint(
+                painter: _HexPainter(a.branch.color, state, picked),
+                child: Center(
+                  child: state == _State.got
+                      ? Icon(abilityIcon(a), color: Hue.ink, size: 28)
+                      : state == _State.far
+                      ? Icon(abilityIcon(a), color: Hue.line, size: 26)
+                      : Icon(abilityIcon(a), color: a.branch.color, size: 26),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            a.name,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            // Nodes have a fixed place on the tree. The full name is in the sheet.
-            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.12),
-            style: Type.body(
-              12.5,
-              state == _State.far ? Hue.mute : Hue.paper,
-              600,
-            ).copyWith(height: 1.1, shadows: const [Shadow(color: Hue.ink, blurRadius: 5)]),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              a.name,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              // Nodes have a fixed place on the tree. The full name is in the sheet.
+              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.12),
+              style: Type.body(
+                12.5,
+                state == _State.far ? Hue.mute : Hue.paper,
+                600,
+              ).copyWith(height: 1.1, shadows: const [Shadow(color: Hue.ink, blurRadius: 5)]),
+            ),
+          ],
+        ),
       ),
     ),
   );

@@ -69,7 +69,6 @@ class _BreakerAppState extends ConsumerState<BreakerApp> {
                 button: true,
                 enabled: open,
                 label: 'Circuit $n, ${open ? '$s stars' : 'locked'}',
-                excludeSemantics: true,
                 child: GestureDetector(
                   onTap: open
                       ? () {
@@ -77,23 +76,25 @@ class _BreakerAppState extends ConsumerState<BreakerApp> {
                           setState(() => _level = n);
                         }
                       : () => say(context, 'Finish circuit ${n - 1} first'),
-                  child: Container(
-                    color: !open
-                        ? Hue.ink2
-                        : s > 0
-                        ? Hue.rose
-                        : Hue.paper,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (open)
-                          Text('$n', style: Type.display(28, Hue.ink))
-                        else
-                          const Icon(Icons.lock_sharp, color: Hue.line),
-                        if (open) _Stars(s, size: 15, off: Hue.ink.withValues(alpha: .25), on: Hue.ink),
-                        if (n % 5 == 0 && s == 0)
-                          Text('+1 key', style: Type.state(11, open ? Hue.ink : Hue.mute)),
-                      ],
+                  child: ExcludeSemantics(
+                    child: Container(
+                      color: !open
+                          ? Hue.ink2
+                          : s > 0
+                          ? Hue.rose
+                          : Hue.paper,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (open)
+                            Text('$n', style: Type.display(28, Hue.ink))
+                          else
+                            const Icon(Icons.lock_sharp, color: Hue.line),
+                          if (open) _Stars(s, size: 15, off: Hue.ink.withValues(alpha: .25), on: Hue.ink),
+                          if (n % 5 == 0 && s == 0)
+                            Text('+1 key', style: Type.state(11, open ? Hue.ink : Hue.mute)),
+                        ],
+                      ),
                     ),
                   ),
                 ),

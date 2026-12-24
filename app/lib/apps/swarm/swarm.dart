@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../core/model/modifiers.dart';
 import '../../core/model/world.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/game.dart';
+import '../../design/art.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 
@@ -154,28 +154,17 @@ class SwarmCore extends ConsumerStatefulWidget {
 }
 
 class _SwarmCoreState extends ConsumerState<SwarmCore> with SingleTickerProviderStateMixin {
-  final _t = ValueNotifier<double>(2);
-  Ticker? _ticker;
+  late final _t = ArtClock(this, start: 2);
 
   @override
   void dispose() {
-    _ticker?.dispose();
     _t.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final move = canMove(context, ref);
-    if (move && _ticker == null) {
-      _ticker = createTicker((d) {
-        final t = 2 + d.inMilliseconds / 1000;
-        if (t - _t.value > 1 / 40) _t.value = t;
-      })..start();
-    } else if (!move) {
-      _ticker?.dispose();
-      _ticker = null;
-    }
+    _t.running = canMove(context, ref);
     return Stack(
       alignment: Alignment.center,
       children: [

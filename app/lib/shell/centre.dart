@@ -206,23 +206,24 @@ class _Quick extends ConsumerWidget {
     child: Semantics(
       toggled: on,
       label: label,
-      excludeSemantics: true,
       child: GestureDetector(
         onTap: () {
           ref.tick();
           onTap();
         },
-        child: Container(
-          margin: const EdgeInsets.only(right: 6),
-          height: 62,
-          color: on ? Hue.paper : Hue.ink3,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 21, color: on ? Hue.ink : Hue.mute),
-              const SizedBox(height: 4),
-              Text(label, maxLines: 1, style: Type.body(12, on ? Hue.ink : Hue.mute, 600)),
-            ],
+        child: ExcludeSemantics(
+          child: Container(
+            margin: const EdgeInsets.only(right: 6),
+            height: 62,
+            color: on ? Hue.paper : Hue.ink3,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 21, color: on ? Hue.ink : Hue.mute),
+                const SizedBox(height: 4),
+                Text(label, maxLines: 1, style: Type.body(12, on ? Hue.ink : Hue.mute, 600)),
+              ],
+            ),
           ),
         ),
       ),

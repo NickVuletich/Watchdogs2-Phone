@@ -347,11 +347,10 @@ class _Things extends StatelessWidget {
                     : Semantics(
                         button: true,
                         label: m.label,
-                        excludeSemantics: true,
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: m.onTap,
-                          child: m.build(zoom),
+                          child: ExcludeSemantics(child: m.build(zoom)),
                         ),
                       ),
               ),

@@ -171,7 +171,6 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
       label: '${widget.label}. Press and hold',
       // Screen readers cannot hold, so a double tap is enough.
       onTap: widget.onDone,
-      excludeSemantics: true,
       child: GestureDetector(
         onTapDown: on
             ? (_) {
@@ -181,19 +180,21 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
             : null,
         onTapUp: (_) => _c.reverse(),
         onTapCancel: _c.reverse,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, _) => CustomPaint(
-            painter: _HoldPainter(_c.value, on ? widget.color : Hue.line),
-            child: Container(
-              width: double.infinity,
-              constraints: const BoxConstraints(minHeight: 54),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Text(
-                on && _c.value == 0 ? 'Hold: ${widget.label}' : widget.label,
-                textAlign: TextAlign.center,
-                style: Type.strong(16, !on ? Hue.mute : (_c.value > .5 ? Hue.ink : Hue.paper)),
+        child: ExcludeSemantics(
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, _) => CustomPaint(
+              painter: _HoldPainter(_c.value, on ? widget.color : Hue.line),
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 54),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                child: Text(
+                  on && _c.value == 0 ? 'Hold: ${widget.label}' : widget.label,
+                  textAlign: TextAlign.center,
+                  style: Type.strong(16, !on ? Hue.mute : (_c.value > .5 ? Hue.ink : Hue.paper)),
+                ),
               ),
             ),
           ),
@@ -589,45 +590,55 @@ class InkSwitch extends ConsumerWidget {
   final ValueChanged<bool>? onChanged;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Semantics(
-    toggled: value,
-    label: label,
-    child: GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onChanged == null
-          ? null
-          : () {
-              ref.tick();
-              onChanged!(!value);
-            },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: Type.body(16)),
-                  if (about != null) Text(about!, style: Type.body(13, Hue.mute)),
-                ],
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final flip = onChanged == null
+        ? null
+        : () {
+            ref.tick();
+            onChanged!(!value);
+          };
+    // One element for screen readers, instead of the label twice.
+    return Semantics(
+      container: true,
+      enabled: flip != null,
+      toggled: value,
+      label: label,
+      hint: about,
+      onTap: flip,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: flip,
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: Type.body(16)),
+                      if (about != null) Text(about!, style: Type.body(13, Hue.mute)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 50,
+                  height: 27,
+                  padding: const EdgeInsets.all(3),
+                  color: value ? Hue.tide : Hue.line,
+                  alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(width: 21, height: 21, color: value ? Hue.ink : Hue.mute),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              width: 50,
-              height: 27,
-              padding: const EdgeInsets.all(3),
-              color: value ? Hue.tide : Hue.line,
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              child: Container(width: 21, height: 21, color: value ? Hue.ink : Hue.mute),
-            ),
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 InputDecoration inkField(String hint, {Widget? suffix}) => InputDecoration(

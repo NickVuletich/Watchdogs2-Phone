@@ -305,13 +305,14 @@ class _Progress extends ConsumerWidget {
               Semantics(
                 button: true,
                 label: '$points research points',
-                excludeSemantics: true,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => context.push('/app/research'),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    child: Tag('$points PT', color: Hue.dusk, solid: true),
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Tag('$points PT', color: Hue.dusk, solid: true),
+                    ),
                   ),
                 ),
               ),
@@ -345,29 +346,30 @@ class BottomRail extends ConsumerWidget {
       child: Semantics(
         button: true,
         label: label,
-        excludeSemantics: true,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
             ref.tick();
             onTap();
           },
-          child: Row(
-            mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
-            children: [
-              if (!right) Icon(icon, size: 20, color: Hue.ink),
-              if (!right) const SizedBox(width: 7),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Type.strong(15, Hue.ink),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
+              children: [
+                if (!right) Icon(icon, size: 20, color: Hue.ink),
+                if (!right) const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Type.strong(15, Hue.ink),
+                  ),
                 ),
-              ),
-              if (right) const SizedBox(width: 7),
-              if (right) Icon(icon, size: 20, color: Hue.ink),
-            ],
+                if (right) const SizedBox(width: 7),
+                if (right) Icon(icon, size: 20, color: Hue.ink),
+              ],
+            ),
           ),
         ),
       ),

@@ -289,20 +289,21 @@ class _Do extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
-    excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onTap(),
-      child: SizedBox(
-        width: 70,
-        height: 54,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 22),
-            const SizedBox(height: 3),
-            Text(label, style: Type.body(12)),
-          ],
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 70,
+          height: 54,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 22),
+              const SizedBox(height: 3),
+              Text(label, style: Type.body(12)),
+            ],
+          ),
         ),
       ),
     ),

@@ -44,7 +44,6 @@ class _DepotAppState extends ConsumerState<DepotApp> {
           if (_tab == 0 && star != null) ...[
             Semantics(
               button: true,
-              label: star.name,
               child: GestureDetector(
                 onTap: () => context.push('/app/depot/${star.id}'),
                 child: SizedBox(

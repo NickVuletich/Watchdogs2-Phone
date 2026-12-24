@@ -106,16 +106,17 @@ class _DrawerState extends ConsumerState<_Drawer> {
                       itemBuilder: (_, i) => Semantics(
                         button: true,
                         label: apps[i].name,
-                        excludeSemantics: true,
                         child: GestureDetector(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => widget.onOpen('/app/${apps[i].id}'),
-                          child: Column(
-                            children: [
-                              AppIcon(apps[i].id, size: 58, dim: !w.canOpen(apps[i].id)),
-                              const SizedBox(height: 7),
-                              Text(apps[i].name, style: Type.body(13)),
-                            ],
+                          child: ExcludeSemantics(
+                            child: Column(
+                              children: [
+                                AppIcon(apps[i].id, size: 58, dim: !w.canOpen(apps[i].id)),
+                                const SizedBox(height: 7),
+                                Text(apps[i].name, style: Type.body(13)),
+                              ],
+                            ),
                           ),
                         ),
                       ),

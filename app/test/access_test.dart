@@ -1,0 +1,53 @@
+import 'dart:ui';
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halftone/core/content/catalogue.dart';
+import 'package:halftone/core/model/events.dart';
+
+import 'phone.dart';
+
+/// What a screen reader needs: every named control can be used, and says its
+/// name once.
+void main() {
+  testWidgets('every labelled button and switch can be activated', (t) async {
+    final p = await Phone.start(t, size: const Size(440, 1600));
+    await p.game.perform(
+      const Draft(Ev.testGrant, {
+        'reward': {'scrip': 90000, 'signal': 9000, 'points': 9},
+      }),
+    );
+    await p.settle();
+    final bad = <String>{};
+    void check(String where) {
+      void visit(SemanticsNode n) {
+        final d = n.getSemanticsData(), f = d.flagsCollection;
+        final off = f.isEnabled == Tristate.isFalse || f.isHidden;
+        final control = f.isButton || f.isToggled != Tristate.none;
+        if (control && !off && !d.hasAction(SemanticsAction.tap)) bad.add('$where: "${d.label}" has no tap');
+        final lines = d.label.split('\n');
+        if (control && lines.length > 1 && lines[0] == lines[1])
+          bad.add('$where: "${d.label}" is read twice');
+        n.visitChildren((c) {
+          visit(c);
+          return true;
+        });
+      }
+
+      // ignore: deprecated_member_use
+      visit(t.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    }
+
+    check('/');
+    for (final a in catalogue) {
+      if (!p.world.isInstalled(a.id)) continue;
+      await p.open('/app/${a.id}');
+      check(a.id);
+    }
+    for (final s in ['look', 'alerts', 'privacy', 'storage']) {
+      await p.open('/app/settings/$s');
+      check('settings/$s');
+    }
+    expect(bad, isEmpty, reason: bad.join('\n'));
+  });
+}

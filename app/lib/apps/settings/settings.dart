@@ -272,29 +272,30 @@ class _Choice extends ConsumerWidget {
     button: true,
     selected: on,
     label: name,
-    excludeSemantics: true,
     child: GestureDetector(
       onTap: () {
         ref.tick();
         onTap();
       },
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          child,
-          Align(
-            alignment: Alignment.bottomLeft,
-            child: Container(
-              color: on ? Hue.paper : Hue.ink,
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-              child: Text(name, style: Type.strong(13, on ? Hue.ink : Hue.paper)),
+      child: ExcludeSemantics(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            child,
+            Align(
+              alignment: Alignment.bottomLeft,
+              child: Container(
+                color: on ? Hue.paper : Hue.ink,
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                child: Text(name, style: Type.strong(13, on ? Hue.ink : Hue.paper)),
+              ),
             ),
-          ),
-          if (on)
-            DecoratedBox(
-              decoration: BoxDecoration(border: Border.all(color: Hue.paper, width: 3)),
-            ),
-        ],
+            if (on)
+              DecoratedBox(
+                decoration: BoxDecoration(border: Border.all(color: Hue.paper, width: 3)),
+              ),
+          ],
+        ),
       ),
     ),
   );

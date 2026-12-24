@@ -349,43 +349,44 @@ class _Tracked extends ConsumerWidget {
     return Semantics(
       button: true,
       label: 'Tracked job: ${op.name}. Next: ${step?.text}',
-      excludeSemantics: true,
       child: GestureDetector(
         onTap: () => context.push('/app/ops/${op.id}'),
-        child: Container(
-          height: 62,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          decoration: const BoxDecoration(
-            color: Hue.paper,
-            boxShadow: [BoxShadow(color: Hue.flare, offset: Offset(4, 4))],
-          ),
-          child: Row(
-            children: [
-              SizedBox(width: 62, child: Poster(seed: op.art, cell: 3.4)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      op.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Type.body(13, const Color(0xFF55575F), 560),
-                    ),
-                    Text(
-                      step?.text ?? 'Finishing',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Type.strong(16, Hue.ink),
-                    ),
-                  ],
+        child: ExcludeSemantics(
+          child: Container(
+            height: 62,
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            decoration: const BoxDecoration(
+              color: Hue.paper,
+              boxShadow: [BoxShadow(color: Hue.flare, offset: Offset(4, 4))],
+            ),
+            child: Row(
+              children: [
+                SizedBox(width: 62, child: Poster(seed: op.art, cell: 3.4)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        op.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.body(13, const Color(0xFF55575F), 560),
+                      ),
+                      Text(
+                        step?.text ?? 'Finishing',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.strong(16, Hue.ink),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Text('${w.stepOf(op)}/${op.steps.length}', style: Type.state(14, Hue.ink)),
-              const SizedBox(width: 14),
-            ],
+                Text('${w.stepOf(op)}/${op.steps.length}', style: Type.state(14, Hue.ink)),
+                const SizedBox(width: 14),
+              ],
+            ),
           ),
         ),
       ),
@@ -457,7 +458,6 @@ class _Slot extends ConsumerWidget {
         child: Semantics(
           button: true,
           label: '${m.name}${badge > 0 ? ', $badge new' : ''}',
-          excludeSemantics: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) => wipeOrigin = d.globalPosition,
@@ -476,26 +476,28 @@ class _Slot extends ConsumerWidget {
                 await ref.read(worldProvider.notifier).perform(Draft(Ev.moduleRemoved, {'app': id}));
               }
             },
-            child: AnimatedScale(
-              scale: over.isNotEmpty ? 1.14 : 1,
-              duration: const Duration(milliseconds: 120),
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.topCenter,
-                children: [
-                  tile,
-                  if (editing && !m.core)
-                    Positioned(
-                      left: 8,
-                      top: -6,
-                      child: Container(
-                        width: 23,
-                        height: 23,
-                        color: Hue.paper,
-                        child: const Icon(Icons.remove_sharp, size: 17, color: Hue.ink),
+            child: ExcludeSemantics(
+              child: AnimatedScale(
+                scale: over.isNotEmpty ? 1.14 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: [
+                    tile,
+                    if (editing && !m.core)
+                      Positioned(
+                        left: 8,
+                        top: -6,
+                        child: Container(
+                          width: 23,
+                          height: 23,
+                          color: Hue.paper,
+                          child: const Icon(Icons.remove_sharp, size: 17, color: Hue.ink),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

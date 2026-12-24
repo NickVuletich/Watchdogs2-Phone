@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart';
@@ -37,6 +38,36 @@ abstract final class Shaders {
   }
 }
 
+/// The clock behind moving artwork, in seconds. It can stop and start as often
+/// as the motion setting changes, and carries on where it was.
+class ArtClock extends ValueNotifier<double> {
+  ArtClock(TickerProvider vsync, {double start = 0}) : super(start) {
+    // Artwork moves slowly, so 30 updates a second look the same as 120.
+    _ticker = vsync.createTicker((d) {
+      final t = _base + d.inMicroseconds / 1e6;
+      if (t - value >= 1 / 30) value = t;
+    });
+  }
+  late final Ticker _ticker;
+  double _base = 0;
+
+  set running(bool on) {
+    if (on == _ticker.isActive) return;
+    if (on) {
+      _base = value;
+      unawaited(_ticker.start());
+    } else {
+      _ticker.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+}
+
 /// Original two-ink artwork, drawn from a [seed].
 class Poster extends StatefulWidget {
   const Poster({
@@ -61,39 +92,23 @@ class Poster extends StatefulWidget {
 }
 
 class _PosterState extends State<Poster> with SingleTickerProviderStateMixin {
-  final _time = ValueNotifier<double>(0);
-  Ticker? _ticker;
+  late final ArtClock _time;
   final _shader = Shaders.poster?.fragmentShader();
 
   @override
   void initState() {
     super.initState();
-    _sync();
+    _time = ArtClock(this)..running = widget.animate && _shader != null;
   }
 
   @override
   void didUpdateWidget(Poster old) {
     super.didUpdateWidget(old);
-    _sync();
-  }
-
-  void _sync() {
-    if (widget.animate && _shader != null) {
-      // Artwork moves slowly, so 30 updates a second look the same as 120.
-      final base = _time.value;
-      _ticker ??= createTicker((d) {
-        final t = base + d.inMilliseconds / 1000;
-        if (t - _time.value >= 1 / 30) _time.value = t;
-      })..start();
-    } else {
-      _ticker?.dispose();
-      _ticker = null;
-    }
+    _time.running = widget.animate && _shader != null;
   }
 
   @override
   void dispose() {
-    _ticker?.dispose();
     _shader?.dispose();
     _time.dispose();
     super.dispose();
