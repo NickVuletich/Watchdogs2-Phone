@@ -267,7 +267,6 @@ class TrackRow extends ConsumerWidget {
     final now = ref.watch(playerProvider.select((p) => p.id == t.id));
     return Semantics(
       button: true,
-      label: '${t.title} by ${t.artist}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () {
@@ -401,7 +400,7 @@ class NowBar extends ConsumerWidget {
     final at = ref.watch(playheadProvider), all = t.length ?? Duration.zero;
     return Semantics(
       button: true,
-      label: 'Now playing ${t.title}',
+      label: 'Now playing',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.push('/app/deck/now'),

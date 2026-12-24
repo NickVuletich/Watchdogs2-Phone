@@ -16,11 +16,12 @@ import '../design/widgets.dart';
 typedef Hit = ({String title, String kind, String app, String route});
 
 /// Everything on the phone that can be found by name.
-List<Hit> searchAll(String q, bool Function(String app) canOpen) {
+List<Hit> searchAll(String q, bool Function(String app) canOpen, bool Function(String app) installed) {
   final s = q.trim().toLowerCase();
   if (s.isEmpty) return const [];
   final all = <Hit>[
-    for (final a in catalogue) (title: a.name, kind: a.category, app: a.id, route: '/app/${a.id}'),
+    for (final a in catalogue)
+      (title: a.name, kind: installed(a.id) ? a.category : 'In Depot', app: a.id, route: '/app/${a.id}'),
     for (final o in operations) (title: o.name, kind: o.kind.label, app: 'ops', route: '/app/ops/${o.id}'),
     for (final p in places) (title: p.name, kind: p.kind, app: 'atlas', route: '/app/atlas?place=${p.id}'),
     for (final a in abilities)
@@ -69,7 +70,7 @@ class _DrawerState extends ConsumerState<_Drawer> {
       for (final a in catalogue)
         if (w.isInstalled(a.id)) a,
     ]..sort((a, b) => a.name.compareTo(b.name));
-    final hits = searchAll(_q, w.canOpen);
+    final hits = searchAll(_q, w.canOpen, w.isInstalled);
     return FractionallySizedBox(
       heightFactor: .94,
       child: Container(

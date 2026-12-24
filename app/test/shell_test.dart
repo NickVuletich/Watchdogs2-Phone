@@ -5,6 +5,9 @@ import 'package:halftone/design/art.dart';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:halftone/core/content/catalogue.dart';
+import 'package:halftone/core/services/actions.dart';
+
 import 'phone.dart';
 
 void main() {
@@ -57,6 +60,22 @@ void main() {
     await t.tapAt(const Offset(220, 122));
     await p.settle();
     expect(typing(), isFalse);
+  });
+
+  testWidgets('a form in a sheet stays whole above the keyboard', (t) async {
+    final p = await Phone.start(t);
+    await p.game.install(appById['relay']!);
+    await p.open('/app/relay');
+    await p.tap(find.bySemanticsLabel('Connect your home'));
+    t.view.viewInsets = FakeViewPadding(bottom: 346 * t.view.devicePixelRatio);
+    addTearDown(t.view.resetViewInsets);
+    await p.settle();
+    final keyboard = t.view.physicalSize.height / t.view.devicePixelRatio - 346;
+    final button = t.getRect(find.text('Connect'));
+    expect(button.bottom, lessThan(keyboard));
+    expect(keyboard - button.bottom, lessThan(70), reason: 'the sheet sits on the keyboard');
+    expect(t.getRect(find.text('Your Home Assistant')).top, greaterThan(100));
+    await p.shot('keyboard_sheet');
   });
 
   test('a stopped clock carries on where it was', () {

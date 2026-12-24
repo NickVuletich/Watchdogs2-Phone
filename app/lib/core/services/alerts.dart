@@ -73,7 +73,9 @@ class Alerts {
             ),
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             title: '${vehicleById[e.str('vehicle')]?.name} has arrived',
-            body: 'Waiting at ${placeById[e.str('dest')]?.name ?? 'your pin'}',
+            body: e.str('dest') == 'here'
+                ? 'Waiting where you called it'
+                : 'Waiting at ${placeById[e.str('dest')]?.name ?? 'your pin'}',
             payload: '/app/wheels',
           );
         case Ev.deliveryArrived || Ev.deliveryCancelled:

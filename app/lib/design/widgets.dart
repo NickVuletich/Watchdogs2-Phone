@@ -358,7 +358,7 @@ class _MeterPainter extends CustomPainter {
     final edge = v * size.width;
     canvas.save();
     canvas.clipRect(Offset.zero & size);
-    if (v > 0) canvas.drawRect(Rect.fromLTWH(0, 0, math.max(0, edge - cell * 4), size.height), on);
+    if (v > 0) canvas.drawRect(Rect.fromLTWH(0, 0, math.max(0, edge - cell * 3), size.height), on);
     for (var x = 0; x <= cols; x++) {
       final px = (x + .5) * cell;
       if (px < edge - cell * 4.5) continue;

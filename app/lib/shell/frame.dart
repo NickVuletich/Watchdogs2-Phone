@@ -39,10 +39,12 @@ class PhoneFrame extends ConsumerWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: MediaQuery.removePadding(
-                    context: context,
-                    removeTop: true,
-                    removeBottom: true,
+                  // The rails and the scaffold already leave room for the system
+                  // bars and the keyboard. Apps must not do it a second time.
+                  child: MediaQuery(
+                    data: MediaQuery.of(context)
+                        .removePadding(removeTop: true, removeBottom: true)
+                        .removeViewInsets(removeBottom: true),
                     child: _PutAwayKeyboard(child: child),
                   ),
                 ),
@@ -266,9 +268,9 @@ class _Banner extends StatelessWidget {
               Expanded(
                 child: Text(
                   n.body,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Type.state(12, Hue.ink),
+                  style: Type.state(12, Hue.ink).copyWith(height: 1.2),
                 ),
               ),
               if (n.route != null) const Icon(Icons.arrow_forward_sharp, size: 18, color: Hue.ink),

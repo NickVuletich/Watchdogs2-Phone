@@ -301,7 +301,9 @@ class World {
             e,
             'wheels',
             '${vehicleById[d.vehicle]?.name} has arrived',
-            'Waiting at ${placeById[d.dest]?.name ?? 'your pin'}',
+            d.dest == 'here'
+                ? 'Waiting where you called it'
+                : 'Waiting at ${placeById[d.dest]?.name ?? 'your pin'}',
             '/app/wheels',
           );
         }

@@ -318,6 +318,7 @@ class _Profile extends ConsumerWidget {
                           const SizedBox(height: 4),
                           if (place != null)
                             Semantics(
+                              container: true,
                               button: true,
                               child: GestureDetector(
                                 onTap: () => context.push('/app/atlas?place=${place.id}'),
@@ -368,21 +369,19 @@ class _Profile extends ConsumerWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(16, 4, 10, 6),
               children: [
+                // Finished actions keep their place, so nothing slides under a finger.
                 for (final a in e.actions)
-                  if (a != 'scan' || !seen)
-                    if (!(a == 'link' && w.nodes.containsKey(e.id)))
-                      _ActionTile(
-                        a,
-                        cost: w.costOf(e, a, now),
-                        block: game.traceBlock(e, a),
-                        color: col,
-                        onTap: busy ? null : () => onAction(a),
-                        onResearch: seen && !w.mods.actions.contains(a)
-                            ? () => context.push(
-                                '/app/research/${abilities.firstWhere((x) => x.action == a).id}',
-                              )
-                            : null,
-                      ),
+                  _ActionTile(
+                    a,
+                    done: a == 'scan' ? seen : a == 'link' && w.nodes.containsKey(e.id),
+                    cost: w.costOf(e, a, now),
+                    block: game.traceBlock(e, a),
+                    color: col,
+                    onTap: busy ? null : () => onAction(a),
+                    onResearch: seen && !w.mods.actions.contains(a)
+                        ? () => context.push('/app/research/${abilities.firstWhere((x) => x.action == a).id}')
+                        : null,
+                  ),
               ],
             ),
           ),
@@ -413,8 +412,10 @@ class _ActionTile extends StatelessWidget {
     required this.block,
     required this.color,
     required this.onTap,
+    required this.done,
     this.onResearch,
   });
+  final bool done;
   final String action;
   final int cost;
   final String? block;
@@ -426,9 +427,12 @@ class _ActionTile extends StatelessWidget {
     final ok = block == null;
     return Semantics(
       button: true,
-      label: '${actionNames[action]}, $cost cycles${ok ? '' : '. $block'}',
+      enabled: !done,
+      label: done
+          ? '${actionNames[action]}, done'
+          : '${actionNames[action]}, $cost cycles${ok ? '' : '. $block'}',
       child: GestureDetector(
-        onTap: onResearch ?? onTap,
+        onTap: done ? null : onResearch ?? onTap,
         child: ExcludeSemantics(
           child: Container(
             width: 104,
@@ -441,12 +445,15 @@ class _ActionTile extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      onResearch != null ? Icons.lock_sharp : _actionIcon[action],
+                      !done && onResearch != null ? Icons.lock_sharp : _actionIcon[action],
                       size: 22,
                       color: ok ? Hue.ink : Hue.mute,
                     ),
                     const Spacer(),
-                    Text('$cost', style: Type.state(15, ok ? Hue.ink : Hue.mute)),
+                    if (done)
+                      Icon(Icons.check_sharp, size: 18, color: color)
+                    else
+                      Text('$cost', style: Type.state(15, ok ? Hue.ink : Hue.mute)),
                   ],
                 ),
                 const Spacer(),

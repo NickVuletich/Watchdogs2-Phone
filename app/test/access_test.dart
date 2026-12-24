@@ -31,7 +31,7 @@ void main() {
         final role = control || f.isTextField || f.isLink || f.isSelected != Tristate.none;
         if (d.hasAction(SemanticsAction.tap) && !role && d.label.isNotEmpty)
           bad.add('$where: "${d.label}" has no role');
-        if (control && lines.length > 1 && lines[0] == lines[1])
+        if (control && lines.skip(1).any((l) => l.length > 3 && lines[0].startsWith(l)))
           bad.add('$where: "${d.label}" is read twice');
         n.visitChildren((c) {
           visit(c);
