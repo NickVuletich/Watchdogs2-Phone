@@ -1,0 +1,426 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/content/catalogue.dart';
+import '../core/model/world.dart';
+import '../core/services/device.dart';
+import '../core/services/game.dart';
+import '../core/services/prefs.dart';
+import '../design/icons.dart';
+import '../design/tokens.dart';
+import '../design/widgets.dart';
+import 'centre.dart';
+import 'drawer.dart';
+import 'home.dart';
+
+/// The two paper rails and the progress strip. They never leave the screen.
+class PhoneFrame extends ConsumerWidget {
+  const PhoneFrame({super.key, required this.location, required this.child});
+  final String location;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final home = location == '/';
+    return Scaffold(
+      backgroundColor: Hue.ink,
+      resizeToAvoidBottomInset: true,
+      body: Column(
+        children: [
+          const StatusRail(),
+          const ProgressStrip(),
+          Expanded(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: true,
+                    removeBottom: true,
+                    child: child,
+                  ),
+                ),
+                if (!home)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    width: 18,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      excludeFromSemantics: true,
+                      onHorizontalDragEnd: (d) {
+                        if ((d.primaryVelocity ?? 0) > 200) goBack(context);
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          BottomRail(location: location),
+        ],
+      ),
+    );
+  }
+}
+
+void goBack(BuildContext context) => context.canPop() ? context.pop() : context.go('/');
+
+class StatusRail extends ConsumerWidget {
+  const StatusRail({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final top = MediaQuery.paddingOf(context).top;
+    final h24 = ref.watch(prefsProvider.select((p) => p.clock24));
+    // Rebuild once a minute, not once a second.
+    final time = ref.watch(tickProvider.select((t) => clockText(t, h24: h24)));
+    final power = ref.watch(powerProvider).value;
+    final link = ref.watch(linkProvider).value ?? Link.none;
+    final unread = ref.watch(worldProvider.select((w) => w.unread));
+    final level = power?.level;
+    return Semantics(
+      button: true,
+      label: 'Notifications, $unread new',
+      child: GestureDetector(
+        onTap: () => showCentre(context),
+        child: Container(
+          color: Hue.paper,
+          // Beside a camera cutout there is room on both sides, so use it.
+          height: math.max(top, 30),
+          padding: EdgeInsets.fromLTRB(top > 40 ? 26 : 16, top > 40 ? 12 : 0, top > 40 ? 22 : 16, 0),
+          child: Row(
+            children: [
+              Text(time, style: Type.state(17, Hue.ink)),
+              if (unread > 0) ...[
+                const SizedBox(width: 9),
+                Container(
+                  color: Hue.ink,
+                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  child: Text('${math.min(unread, 99)}', style: Type.state(12, Hue.paper)),
+                ),
+              ],
+              const Spacer(),
+              Icon(
+                switch (link) {
+                  Link.wifi => Icons.wifi_sharp,
+                  Link.cell => Icons.signal_cellular_alt_sharp,
+                  Link.wired || Link.other => Icons.lan_sharp,
+                  Link.none => Icons.airplanemode_active_sharp,
+                },
+                size: 17,
+                color: Hue.ink,
+                semanticLabel: link == Link.none ? 'Offline' : 'Connected by ${link.name}',
+              ),
+              if (level != null) ...[
+                const SizedBox(width: 8),
+                Text('$level${power!.charging ? '+' : ''}', style: Type.state(14, Hue.ink)),
+                const SizedBox(width: 4),
+                CustomPaint(size: const Size(20, 10), painter: _BatteryPainter(level / 100)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BatteryPainter extends CustomPainter {
+  _BatteryPainter(this.v);
+  final double v;
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()..color = Hue.ink;
+    c.drawRect(
+      Rect.fromLTWH(.8, .8, s.width - 4, s.height - 1.6),
+      Paint()
+        ..color = Hue.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+    c.drawRect(Rect.fromLTWH(s.width - 2.4, 3, 2.4, s.height - 6), p);
+    c.drawRect(Rect.fromLTWH(2.6, 2.6, (s.width - 7.6) * v, s.height - 5.2), p);
+  }
+
+  @override
+  bool shouldRepaint(_BatteryPainter o) => o.v != v;
+}
+
+/// Level, points and scrip. A new alert takes its place for a few seconds.
+class ProgressStrip extends ConsumerStatefulWidget {
+  const ProgressStrip({super.key});
+  @override
+  ConsumerState<ProgressStrip> createState() => _ProgressStripState();
+}
+
+class _ProgressStripState extends ConsumerState<ProgressStrip> {
+  final _waiting = <Notice>[];
+  Notice? _now;
+  Timer? _timer;
+  String? _last;
+
+  @override
+  void initState() {
+    super.initState();
+    _last = ref.read(worldProvider).notices.lastOrNull?.id;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _collect(World w) {
+    final at = w.notices.indexWhere((n) => n.id == _last);
+    final fresh = at < 0 && _last != null ? const <Notice>[] : w.notices.skip(at + 1);
+    final prefs = ref.read(prefsProvider);
+    for (final n in fresh) {
+      if (!n.quiet && prefs.banners && prefs.alertsFor(n.app)) _waiting.add(n);
+    }
+    _last = w.notices.lastOrNull?.id ?? _last;
+    if (_now == null) _next();
+  }
+
+  void _next() {
+    _timer?.cancel();
+    if (!mounted) return;
+    setState(() => _now = _waiting.isEmpty ? null : _waiting.removeAt(0));
+    if (_now != null) {
+      ref.thud();
+      _timer = Timer(Duration(milliseconds: _waiting.isEmpty ? 3600 : 1900), _next);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(worldProvider, (_, w) => _collect(w));
+    final n = _now;
+    return SizedBox(
+      height: 42,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 180),
+        transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+        child: n == null ? const _Progress() : _Banner(n, key: ValueKey(n.id)),
+      ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner(this.n, {super.key});
+  final Notice n;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = appById[n.app];
+    return Semantics(
+      liveRegion: true,
+      button: true,
+      child: GestureDetector(
+        onTap: () {
+          if (n.route != null) context.push(n.route!);
+        },
+        child: Container(
+          height: 42,
+          color: app?.color ?? Hue.brass,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              TypeOn('${n.title}  ', Type.strong(15, Hue.ink)),
+              Expanded(
+                child: Text(
+                  n.body,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Type.state(12, Hue.ink),
+                ),
+              ),
+              if (n.route != null) const Icon(Icons.arrow_forward_sharp, size: 18, color: Hue.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Text that types itself in.
+class TypeOn extends StatelessWidget {
+  const TypeOn(this.text, this.style, {super.key, this.ms = 320});
+  final String text;
+  final TextStyle style;
+  final int ms;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds: ms),
+    builder: (_, v, _) => Text(
+      text.substring(0, (text.length * v).round()),
+      maxLines: 1,
+      semanticsLabel: text,
+      overflow: TextOverflow.clip,
+      style: style,
+    ),
+  );
+}
+
+class _Progress extends ConsumerWidget {
+  const _Progress();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (level, progress, points, scrip) = ref.watch(
+      worldProvider.select((w) => (w.level, w.levelProgress, w.points, w.scrip)),
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showCentre(context),
+      child: Container(
+        color: Hue.ink,
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Semantics(
+              label: 'Level $level',
+              excludeSemantics: true,
+              child: Text('$level', style: Type.display(22, Hue.flare)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Meter(progress, height: 15, label: 'Progress to next level')),
+            const SizedBox(width: 12),
+            if (points > 0)
+              Semantics(
+                button: true,
+                label: '$points research points',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.push('/app/research'),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Tag('$points PT', color: Hue.dusk, solid: true),
+                  ),
+                ),
+              ),
+            const SizedBox(width: 10),
+            Semantics(
+              label: '$scrip scrip',
+              excludeSemantics: true,
+              child: Text('§${grouped(scrip)}', style: Type.state(15, Hue.brass)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class BottomRail extends ConsumerWidget {
+  const BottomRail({super.key, required this.location});
+  final String location;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // The keyboard replaces the rail.
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) return const SizedBox();
+    final home = location == '/';
+    final editing = ref.watch(editingProvider);
+    final parts = Uri.parse(location).pathSegments;
+    final app = parts.length > 1 ? appById[parts[1]] : null;
+    Widget side(String label, IconData icon, VoidCallback onTap, {bool right = false}) => Expanded(
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            ref.tick();
+            onTap();
+          },
+          child: Row(
+            mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
+            children: [
+              if (!right) Icon(icon, size: 20, color: Hue.ink),
+              if (!right) const SizedBox(width: 7),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Type.strong(15, Hue.ink),
+                ),
+              ),
+              if (right) const SizedBox(width: 7),
+              if (right) Icon(icon, size: 20, color: Hue.ink),
+            ],
+          ),
+        ),
+      ),
+    );
+    return Container(
+      color: Hue.paper,
+      height: 46 + bottom * .62,
+      padding: EdgeInsets.fromLTRB(18, 0, 18, bottom * .62),
+      child: home
+          ? Row(
+              children: [
+                side('Search', Icons.search_sharp, () => showDrawerSheet(context)),
+                const _Mark(),
+                side(
+                  editing ? 'Done' : 'Edit',
+                  editing ? Icons.check_sharp : Icons.edit_sharp,
+                  () => ref.read(editingProvider.notifier).set(!editing),
+                  right: true,
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                side('Back', Icons.arrow_back_sharp, () => goBack(context)),
+                if (app != null) AppIcon(app.id, size: 26),
+                side('Home', Icons.apps_sharp, () => context.go('/'), right: true),
+              ],
+            ),
+    );
+  }
+}
+
+/// The product mark: two dots out of register.
+class _Mark extends StatelessWidget {
+  const _Mark();
+  @override
+  Widget build(BuildContext context) => const ExcludeSemantics(
+    child: SizedBox(width: 34, height: 22, child: CustomPaint(painter: _MarkPainter())),
+  );
+}
+
+class _MarkPainter extends CustomPainter {
+  const _MarkPainter();
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawCircle(Offset(s.width * .37, s.height / 2), 9.5, Paint()..color = Hue.flare);
+    c.drawCircle(
+      Offset(s.width * .63, s.height / 2),
+      9.5,
+      Paint()
+        ..color = Hue.ink
+        ..blendMode = BlendMode.srcOver,
+    );
+    c.save();
+    c.clipPath(Path()..addOval(Rect.fromCircle(center: Offset(s.width * .37, s.height / 2), radius: 9.5)));
+    c.drawCircle(Offset(s.width * .63, s.height / 2), 9.5, Paint()..color = const Color(0xFF8A2F16));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_MarkPainter o) => false;
+}
