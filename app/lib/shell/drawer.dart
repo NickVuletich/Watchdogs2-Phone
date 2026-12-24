@@ -39,19 +39,24 @@ List<Hit> searchAll(String q, bool Function(String app) canOpen, bool Function(S
   return hits.take(30).toList();
 }
 
-Future<void> showDrawerSheet(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Hue.ink,
-  shape: const RoundedRectangleBorder(),
-  builder: (c) => _Drawer(
-    onOpen: (r) {
-      Navigator.pop(c);
-      context.push(r);
-    },
-  ),
-);
+Future<void> showDrawerSheet(BuildContext context) {
+  // The rail that opened this goes away with the keyboard up, so its context
+  // cannot be used later.
+  final router = GoRouter.of(context);
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Hue.ink,
+    shape: const RoundedRectangleBorder(),
+    builder: (c) => _Drawer(
+      onOpen: (r) {
+        Navigator.pop(c);
+        router.push(r);
+      },
+    ),
+  );
+}
 
 class _Drawer extends ConsumerStatefulWidget {
   const _Drawer({required this.onOpen});
@@ -105,6 +110,7 @@ class _DrawerState extends ConsumerState<_Drawer> {
                       ),
                       itemCount: apps.length,
                       itemBuilder: (_, i) => Semantics(
+                        container: true,
                         button: true,
                         label: apps[i].name,
                         child: GestureDetector(

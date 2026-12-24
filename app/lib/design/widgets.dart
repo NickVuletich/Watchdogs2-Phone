@@ -81,6 +81,7 @@ class _InkButtonState extends ConsumerState<InkButton> {
         : Hue.ink;
     final gap = !on || _down ? 0.0 : 3.5;
     return Semantics(
+      container: true,
       button: true,
       enabled: on,
       label: widget.label,
@@ -166,6 +167,7 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
   Widget build(BuildContext context) {
     final on = widget.onDone != null;
     return Semantics(
+      container: true,
       button: true,
       enabled: on,
       label: '${widget.label}. Press and hold',
@@ -271,6 +273,7 @@ class Panel extends StatelessWidget {
     );
     if (onTap == null) return body;
     return Semantics(
+      container: true,
       button: true,
       label: label,
       child: Material(
@@ -497,6 +500,7 @@ class InkTabs extends ConsumerWidget {
         children: [
           for (final (i, t) in tabs.indexed)
             Semantics(
+              container: true,
               button: true,
               selected: i == value,
               child: GestureDetector(
@@ -539,6 +543,7 @@ class IconTap extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Semantics(
+    container: true,
     button: true,
     enabled: onTap != null,
     label: name,

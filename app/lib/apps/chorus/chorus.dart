@@ -250,6 +250,7 @@ class _Card extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
+            container: true,
             button: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -470,6 +471,7 @@ class _ComposeState extends ConsumerState<_Compose> {
             children: [
               for (final p in all.take(30))
                 Semantics(
+                  container: true,
                   button: true,
                   label: 'Choose photo',
                   child: GestureDetector(

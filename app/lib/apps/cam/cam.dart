@@ -396,6 +396,7 @@ class _Shutter extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     enabled: onTap != null && !busy,
     label: 'Take photo',
@@ -438,6 +439,7 @@ class _Last extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(photosProvider).firstOrNull;
     return Semantics(
+      container: true,
       button: true,
       label: 'Open Roll',
       child: GestureDetector(

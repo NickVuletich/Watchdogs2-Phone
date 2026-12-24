@@ -110,6 +110,7 @@ class StatusRail extends ConsumerWidget {
     final unread = ref.watch(worldProvider.select((w) => w.unread));
     final level = power?.level;
     return Semantics(
+      container: true,
       button: true,
       label: 'Notifications, $unread new',
       child: GestureDetector(
@@ -331,6 +332,7 @@ class _Progress extends ConsumerWidget {
             const SizedBox(width: 12),
             if (points > 0)
               Semantics(
+                container: true,
                 button: true,
                 label: '$points research points',
                 child: GestureDetector(
@@ -370,6 +372,7 @@ class BottomRail extends ConsumerWidget {
     final app = parts.length > 1 ? appById[parts[1]] : null;
     Widget side(String label, IconData icon, VoidCallback onTap, {bool right = false}) => Expanded(
       child: Semantics(
+        container: true,
         button: true,
         label: label,
         child: GestureDetector(

@@ -333,6 +333,7 @@ class _Tracked extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final step = w.currentStep(op);
     return Semantics(
+      container: true,
       button: true,
       label: 'Tracked job: ${op.name}. Next: ${step?.text}',
       child: GestureDetector(
@@ -442,8 +443,13 @@ class _Slot extends ConsumerWidget {
         feedback: AppIcon(id, size: 74),
         childWhenDragging: Opacity(opacity: .25, child: tile),
         child: Semantics(
+          container: true,
           button: true,
-          label: '${m.name}${badge > 0 ? ', $badge new' : ''}',
+          label: !editing
+              ? '${m.name}${badge > 0 ? ', $badge new' : ''}'
+              : m.core
+              ? '${m.name}, part of the phone'
+              : 'Remove ${m.name}',
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (d) => wipeOrigin = d.globalPosition,

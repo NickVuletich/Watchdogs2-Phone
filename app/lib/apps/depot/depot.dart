@@ -43,6 +43,7 @@ class _DepotAppState extends ConsumerState<DepotApp> {
         children: [
           if (_tab == 0 && star != null) ...[
             Semantics(
+              container: true,
               button: true,
               child: GestureDetector(
                 onTap: () => context.push('/app/depot/${star.id}'),
@@ -96,6 +97,7 @@ class _Row extends ConsumerWidget {
     final w = ref.watch(worldProvider), has = w.isInstalled(a.id);
     final paid = w.count('paid:${a.id}') > 0;
     return Semantics(
+      container: true,
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

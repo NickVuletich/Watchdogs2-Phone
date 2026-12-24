@@ -66,6 +66,7 @@ class _BreakerAppState extends ConsumerState<BreakerApp> {
             itemBuilder: (_, i) {
               final n = i + 1, s = w.breakerStars[n] ?? 0, open = n <= reached;
               return Semantics(
+                container: true,
                 button: true,
                 enabled: open,
                 label: 'Circuit $n, ${open ? '$s stars' : 'locked'}',
@@ -278,6 +279,7 @@ class _PlayState extends ConsumerState<_Play> with SingleTickerProviderStateMixi
                         children: [
                           for (var i = 0; i < _p.tiles.length; i++)
                             Semantics(
+                              container: true,
                               button: true,
                               label:
                                   'Tile ${i ~/ _p.size + 1}, ${i % _p.size + 1}${on.contains(i) ? ', live' : ''}',

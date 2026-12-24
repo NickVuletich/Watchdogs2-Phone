@@ -85,6 +85,7 @@ class _RollAppState extends ConsumerState<RollApp> {
               ),
               itemCount: shown.length,
               itemBuilder: (_, i) => Semantics(
+                container: true,
                 button: true,
                 label: 'Photo from ${dayText(shown[i].at)}',
                 child: GestureDetector(
@@ -284,6 +285,7 @@ class _Do extends StatelessWidget {
   final FutureOr<void> Function() onTap;
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     label: label,
     child: GestureDetector(

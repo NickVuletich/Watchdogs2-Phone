@@ -244,6 +244,7 @@ class _Node extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     button: true,
     selected: picked,
     label:

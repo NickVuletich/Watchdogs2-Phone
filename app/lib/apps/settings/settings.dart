@@ -92,6 +92,7 @@ class SettingsApp extends ConsumerWidget {
           const SizedBox(height: 10),
           for (final s in _sections.skip(1))
             Semantics(
+              container: true,
               button: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -217,6 +218,7 @@ class _Look extends ConsumerWidget {
         const Heading('Ink'),
         for (final (i, k) in Inks.all.indexed)
           Semantics(
+            container: true,
             button: true,
             selected: p.inks == i,
             child: GestureDetector(
@@ -269,6 +271,7 @@ class _Choice extends ConsumerWidget {
   final Widget child;
   @override
   Widget build(BuildContext context, WidgetRef ref) => Semantics(
+    container: true,
     button: true,
     selected: on,
     label: name,

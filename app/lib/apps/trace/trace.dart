@@ -82,6 +82,7 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
       compact: true,
       actions: [
         Semantics(
+          container: true,
           button: true,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -119,6 +120,7 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
                       Positioned.fromRect(
                         rect: Rect.fromCenter(center: at(n) + const Offset(0, 11), width: 104, height: 66),
                         child: Semantics(
+                          container: true,
                           button: true,
                           selected: n.id == _picked,
                           label: w.scanned.contains(n.id) ? n.name : 'Unknown ${n.kind.name}',
@@ -426,6 +428,7 @@ class _ActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ok = block == null;
     return Semantics(
+      container: true,
       button: true,
       enabled: !done,
       label: done

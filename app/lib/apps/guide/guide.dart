@@ -50,6 +50,7 @@ class GuideApp extends ConsumerWidget {
           const Heading('How it works'),
           for (final a in articles)
             Semantics(
+              container: true,
               button: true,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,

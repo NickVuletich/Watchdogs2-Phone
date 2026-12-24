@@ -111,6 +111,7 @@ class _IntroState extends ConsumerState<Intro> {
                               for (final (i, k) in Inks.all.indexed)
                                 Expanded(
                                   child: Semantics(
+                                    container: true,
                                     button: true,
                                     selected: p.inks == i,
                                     label: k.name,

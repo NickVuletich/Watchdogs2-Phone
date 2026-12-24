@@ -266,6 +266,7 @@ class TrackRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final now = ref.watch(playerProvider.select((p) => p.id == t.id));
     return Semantics(
+      container: true,
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -399,6 +400,7 @@ class NowBar extends ConsumerWidget {
     if (t == null) return const SizedBox();
     final at = ref.watch(playheadProvider), all = t.length ?? Duration.zero;
     return Semantics(
+      container: true,
       button: true,
       label: 'Now playing',
       child: GestureDetector(
@@ -510,6 +512,7 @@ class _NowPage extends ConsumerWidget {
                     ),
                     IconTap(Icons.skip_previous_sharp, 'Previous', size: 38, onTap: play.previous),
                     Semantics(
+                      container: true,
                       button: true,
                       label: p.on ? 'Pause' : 'Play',
                       child: GestureDetector(

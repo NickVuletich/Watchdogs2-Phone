@@ -12,21 +12,26 @@ import '../design/tokens.dart';
 import '../design/widgets.dart';
 
 /// The notification centre, pulled down from the top.
-Future<void> showCentre(BuildContext context) => showGeneralDialog<void>(
-  context: context,
-  barrierLabel: 'Close notifications',
-  barrierDismissible: true,
-  barrierColor: Hue.ink.withValues(alpha: .7),
-  transitionDuration: const Duration(milliseconds: 230),
-  transitionBuilder: (_, a, _, child) => SlideTransition(
-    position: Tween(
-      begin: const Offset(0, -1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
-    child: child,
-  ),
-  pageBuilder: (c, _, _) => _Centre(onOpen: (r) => context.push(r)),
-);
+Future<void> showCentre(BuildContext context) {
+  // A banner can replace the strip that opened this, so its context cannot be
+  // used later.
+  final router = GoRouter.of(context);
+  return showGeneralDialog<void>(
+    context: context,
+    barrierLabel: 'Close notifications',
+    barrierDismissible: true,
+    barrierColor: Hue.ink.withValues(alpha: .7),
+    transitionDuration: const Duration(milliseconds: 230),
+    transitionBuilder: (_, a, _, child) => SlideTransition(
+      position: Tween(
+        begin: const Offset(0, -1),
+        end: Offset.zero,
+      ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)),
+      child: child,
+    ),
+    pageBuilder: (c, _, _) => _Centre(onOpen: (r) => router.push(r)),
+  );
+}
 
 class _Centre extends ConsumerStatefulWidget {
   const _Centre({required this.onOpen});

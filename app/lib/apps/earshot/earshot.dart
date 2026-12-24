@@ -35,6 +35,7 @@ class EarshotApp extends ConsumerWidget {
         padding: Gap.page,
         children: [
           Semantics(
+            container: true,
             button: true,
             label: busy ? 'Listening. Tap to stop' : 'Listen',
             child: GestureDetector(

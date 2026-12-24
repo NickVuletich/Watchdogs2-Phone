@@ -33,6 +33,8 @@ void main() {
           bad.add('$where: "${d.label}" has no role');
         if (control && lines.skip(1).any((l) => l.length > 3 && lines[0].startsWith(l)))
           bad.add('$where: "${d.label}" is read twice');
+        // A button that swallowed the text around it.
+        if (control && lines.length > 5) bad.add('$where: "${d.label}" reads out the page');
         n.visitChildren((c) {
           visit(c);
           return true;

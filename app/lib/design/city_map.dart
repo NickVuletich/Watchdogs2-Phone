@@ -347,6 +347,7 @@ class _Things extends StatelessWidget {
                 child: m.onTap == null
                     ? IgnorePointer(child: m.build(zoom))
                     : Semantics(
+                        container: true,
                         button: true,
                         label: m.label,
                         child: GestureDetector(

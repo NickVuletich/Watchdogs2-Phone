@@ -76,6 +76,7 @@ class _WheelsAppState extends ConsumerState<WheelsApp> {
                       children: [
                         for (final k in ['All', ...vehicleKinds, 'Saved'])
                           Semantics(
+                            container: true,
                             button: true,
                             selected: k == _kind,
                             child: GestureDetector(
