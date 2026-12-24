@@ -1,0 +1,4 @@
+#include "Generated.xcconfig"
+
+// maplibre 0.5 has no Intel simulator build; Apple silicon only.
+EXCLUDED_ARCHS[sdk=iphonesimulator*]=x86_64 i386
