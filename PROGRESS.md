@@ -37,7 +37,7 @@ The states, from the project brief:
 | Records | 22 records and numbers about your play | Implemented, tested, simulated | |
 | Guide | 5 lessons with questions, and help articles | Implemented, tested | |
 | Depot | Add, pause and remove apps | Implemented, tested, partly simulated | |
-| Settings | Look, alerts, privacy log, storage, backup, reset | Implemented, tested | Backup through Files |
+| Settings | Look, alerts, privacy log, storage, backup, reset | Implemented, tested | |
 
 ## Done
 

@@ -39,7 +39,8 @@ iPhone 17 Pro Max, iOS 26.5, 24 December 2026, used by hand through touch.
 - **All 21 apps** were opened and their main actions used. Among them: a job from start to finish, a delivery, a photo with a filter, a post, two abilities, a solved circuit.
 - **Questions iOS asks:** Photos and alerts allowed, position and microphone refused. The app goes on in both cases.
 - **Leaving and returning:** Deck keeps playing in the background. After a full close and restart, all progress is there, and a delivery that was due has arrived.
-- **System alerts:** see the last two rows of the table below.
+- **Backup:** saved to the Files app and restored from it.
+- **System alerts:** one arrived with the app fully closed, and opening it led to Wheels. See also the last two rows of the table below.
 - **Not possible there:** the camera shows a test scene, and there are no motion sensors. Recording in Earshot was left out, because the simulator would have used the Mac's own microphone.
 
 ## The tour of the real app
