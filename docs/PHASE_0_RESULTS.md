@@ -4,7 +4,7 @@ Started 23 December 2026. Questions come from section 11 of [ARCHITECTURE_PLAN.m
 
 **So far: one question looks good on the Mac, one is half answered, four wait for the iPhone and one isn't started.** Nothing has run on the iPhone or in the simulator yet.
 
-**Update, 24 December 2026:** the real app now exists in [app/](../app/), and the offline map works inside it on the Mac. The iPhone questions below are still open. [TODO.md](../TODO.md) has the order.
+**Update, 24 December 2026:** the real app now exists in [app/](../app/), and the offline map works inside it on the Mac and in the iPhone simulator. The iPhone questions below are still open. [TODO.md](../TODO.md) has the order.
 
 | # | Question | State | What we know |
 |---|---|---|---|

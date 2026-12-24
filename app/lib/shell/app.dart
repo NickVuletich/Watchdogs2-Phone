@@ -33,6 +33,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
       alerts.listen();
       await ref.read(worldProvider.notifier).startIfNew();
       if (mounted) await _resume();
+      if (mounted) await alerts.resume();
     });
     // Deliveries finish even if nobody is looking at Wheels.
     _settle = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -44,6 +45,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
   Future<void> _resume() async {
     await ref.read(worldProvider.notifier).settleDeliveries();
     if (!mounted) return;
+    unawaited(ref.read(alertsProvider).tidy());
     unawaited(ref.read(weatherServiceProvider).refresh());
     if (ref.read(prefsProvider).realPosition) unawaited(ref.read(positionProvider.notifier).startReal());
   }

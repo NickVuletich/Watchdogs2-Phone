@@ -76,7 +76,7 @@ class _RecordsAppState extends ConsumerState<RecordsApp> {
                       if (got)
                         Text('+${r.scrip} scrip', style: Type.state(12, Hue.leaf))
                       else ...[
-                        Meter(n / r.goal, color: Hue.leaf, height: 8, label: r.name),
+                        Meter(n / r.goal, color: Hue.leaf, height: 8, label: 'Progress'),
                         const SizedBox(height: 4),
                         Text('${grouped(n)} / ${grouped(r.goal)}', style: Type.state(12, Hue.mute)),
                       ],

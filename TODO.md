@@ -22,7 +22,7 @@ In order. Items marked **you** need a person, a device or a decision.
 3. An alert when you arrive at a real place with the screen locked. This needs background position, so phase 0 test 4 comes first.
 4. More story: a second chapter after the current 15 jobs.
 5. Video in Cam.
-6. VoiceOver pass on a real phone. Labels exist, the reading order is untested.
+6. VoiceOver pass on a real phone. Labels exist, the reading order is untested. Moving home screen icons needs a drag, so it needs another way for VoiceOver users.
 7. Full use of the width on tablets. Pages fit but do not use the space well.
 
 ## 4. Android launcher

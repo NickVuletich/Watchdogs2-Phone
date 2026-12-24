@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest.dart' as tz;
@@ -19,6 +20,24 @@ class Alerts {
   final Ref _ref;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
+  final _seen = <String>[];
+
+  bool get _inFront => SchedulerBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  int _number(String delivery) => delivery.hashCode & 0x7fffffff;
+
+  /// Removes alerts about things the user can now see in the app.
+  Future<void> tidy() async {
+    final done = [..._seen];
+    _seen.clear();
+    try {
+      for (final id in done) {
+        await _plugin.cancel(id: _number(id));
+      }
+    } on Object {
+      // A leftover alert does no harm.
+    }
+  }
+
   StreamSubscription<GameEvent>? _sub;
 
   /// Opens the route of a tapped alert.
@@ -51,6 +70,19 @@ class Alerts {
     }
   }
 
+  /// Follows the alert that started the app, and hears taps on later ones.
+  /// Asks nothing: the user already allowed alerts.
+  Future<void> resume() async {
+    if (!_ref.read(prefsProvider).systemAlerts || !await allow()) return;
+    try {
+      final from = await _plugin.getNotificationAppLaunchDetails();
+      final route = from?.notificationResponse?.payload;
+      if ((from?.didNotificationLaunchApp ?? false) && route != null) onOpen?.call(route);
+    } on Object {
+      // Starting on the home screen is fine too.
+    }
+  }
+
   Future<void> _on(GameEvent e) async {
     final prefs = _ref.read(prefsProvider);
     if (!prefs.systemAlerts || !prefs.alertsFor('wheels')) return;
@@ -60,7 +92,7 @@ class Alerts {
         case Ev.deliveryRequested:
           final due = e.at.add(Duration(seconds: e.integer('seconds')));
           await _plugin.zonedSchedule(
-            id: e.id.hashCode & 0x7fffffff,
+            id: _number(e.id),
             scheduledDate: tz.TZDateTime.from(due, tz.UTC),
             notificationDetails: const NotificationDetails(
               iOS: DarwinNotificationDetails(presentAlert: false, presentBanner: false, presentSound: false),
@@ -78,8 +110,12 @@ class Alerts {
                 : 'Waiting at ${placeById[e.str('dest')]?.name ?? 'your pin'}',
             payload: '/app/wheels',
           );
+        case Ev.deliveryArrived when !_inFront:
+          // Music keeps the app running in the background. The alert is all
+          // the user sees there, so it stays until they come back.
+          _seen.add(e.str('delivery'));
         case Ev.deliveryArrived || Ev.deliveryCancelled:
-          await _plugin.cancel(id: e.str('delivery').hashCode & 0x7fffffff);
+          await _plugin.cancel(id: _number(e.str('delivery')));
         default:
       }
     } on Object {
