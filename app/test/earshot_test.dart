@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/earshot/fingerprint.dart';
+import 'package:halftone/apps/deck/fingerprint.dart';
 
 /// Uses the encoded tracks as shipped, so the test covers the AAC step too.
 void main() {

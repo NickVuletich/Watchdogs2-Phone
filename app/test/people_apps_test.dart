@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/chorus/chorus.dart';
+import 'package:halftone/apps/scout/feed.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/content/lessons.dart';
 import 'package:halftone/core/content/people.dart';
@@ -29,12 +29,12 @@ void main() {
 
   testWidgets('post, collect likes and comments, like and follow', (t) async {
     final p = await Phone.start(t);
-    await p.open('/app/chorus');
-    await p.shot('chorus');
-    await p.open('/app/chorus/new');
+    await p.open('/app/scout/feed');
+    await p.shot('feed');
+    await p.open('/app/scout/feed/new');
     await t.enterText(find.byType(TextField), 'The kiosks say hello.');
     await p.settle();
-    await p.shot('chorus_new');
+    await p.shot('feed_new');
     await p.tap('Post');
     await p.settle();
     final post = p.world.userPosts.single;
@@ -44,12 +44,12 @@ void main() {
     await p.wait(const Duration(minutes: 20));
     expect(commentsOn(post, p.game.now), isNotEmpty);
     expect(feed(p.world, p.game.now).any((e) => e.id == 'e_post'), isTrue, reason: 'others react');
-    await p.open('/app/chorus/${post.id}');
-    await p.shot('chorus_one');
-    await p.open('/app/chorus/kern');
+    await p.open('/app/scout/feed/${post.id}');
+    await p.shot('feed_one');
+    await p.open('/app/scout/feed/kern');
     await p.tap('Follow');
     expect(p.world.following, contains('kern'));
-    await p.shot('chorus_kern');
+    await p.shot('feed_kern');
     await p.tap(find.bySemanticsLabel('Like').first);
     expect(p.world.liked, hasLength(1));
   });
@@ -57,14 +57,14 @@ void main() {
   testWidgets('install, pause, remove and reinstall an app', (t) async {
     final p = await Phone.start(t);
     await p.open('/app/deck');
-    expect(find.text('Install for §80'), findsOneWidget, reason: 'a missing app opens its Depot page');
+    expect(find.text('Install for §80'), findsOneWidget, reason: 'a missing app opens its App Shop page');
     await p.tap('Install for §80');
     await p.wait(const Duration(seconds: 2));
     expect(p.world.canOpen('deck'), isTrue);
     expect(p.world.scrip, 220);
     await p.shot('depot_one');
     await p.open('/');
-    expect(find.text('Deck'), findsOneWidget);
+    expect(find.text('Music'), findsOneWidget);
     await p.open('/app/depot/deck');
     await p.tap(find.byType(InkSwitch));
     expect(p.world.canOpen('deck'), isFalse);
@@ -98,10 +98,9 @@ void main() {
     expect(p.world.lessons, {'heat'});
     await p.open('/app/guide/start');
     await p.game.perform(const Draft(Ev.photoTaken, {'photo': 'x'}));
-    await p.game.install(appById['records']!);
-    await p.open('/app/records');
-    await p.shot('records');
+    await p.open('/app/ops/awards');
+    await p.shot('awards');
     await p.tap('Numbers');
-    await p.shot('records_numbers');
+    await p.shot('awards_numbers');
   });
 }

@@ -53,7 +53,6 @@ void main() {
     await p.wait(const Duration(minutes: 5));
     expect(p.world.activeDelivery, isNull);
     expect(p.world.riding, 'courier');
-    await p.game.install(appById['scout']!);
     await p.open('/app/scout');
     await p.shot('scout');
   });

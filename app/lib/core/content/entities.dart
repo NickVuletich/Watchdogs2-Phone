@@ -30,7 +30,7 @@ class Entity {
   final double x, y;
   final List<String> facts, links, actions;
 
-  /// What it adds to the swarm when linked.
+  /// What it adds to the botnet when linked.
   final double cap, regen;
 
   /// What siphoning pays.
@@ -246,7 +246,7 @@ const actionCost = {
 /// What each action looks like when it works.
 const actionLog = {
   'scan': 'profile read',
-  'link': 'joined the swarm',
+  'link': 'joined the botnet',
   'siphon': 'rounding errors collected',
   'distract': 'phone rings. It keeps ringing',
   'flicker': 'lights stutter twice',

@@ -10,6 +10,8 @@ import '../core/services/game.dart';
 import '../core/services/position.dart';
 import '../core/services/prefs.dart';
 import '../core/services/weather.dart';
+import '../design/icons.dart';
+import '../design/look.dart';
 import '../design/tokens.dart';
 import 'intro.dart';
 import 'router.dart';
@@ -35,7 +37,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
       if (mounted) await _resume();
       if (mounted) await alerts.resume();
     });
-    // Deliveries finish even if nobody is looking at Wheels.
+    // Deliveries finish even if nobody is looking at Car Delivery.
     _settle = Timer.periodic(const Duration(seconds: 1), (_) {
       final g = ref.read(worldProvider.notifier), d = g.world.activeDelivery;
       if (d != null && !d.arrives.isAfter(g.now)) unawaited(g.settleDeliveries());
@@ -48,6 +50,12 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
     unawaited(ref.read(alertsProvider).tidy());
     unawaited(ref.read(weatherServiceProvider).refresh());
     if (ref.read(prefsProvider).realPosition) unawaited(ref.read(positionProvider.notifier).startReal());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    unawaited(loadPictures(context));
   }
 
   @override
@@ -96,34 +104,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
   }
 }
 
-ThemeData inkTheme() => ThemeData(
-  brightness: Brightness.dark,
-  scaffoldBackgroundColor: Hue.ink,
-  canvasColor: Hue.ink,
-  fontFamily: 'Archivo',
-  splashFactory: InkRipple.splashFactory,
-  colorScheme: const ColorScheme.dark(
-    primary: Hue.flare,
-    onPrimary: Hue.ink,
-    secondary: Hue.tide,
-    surface: Hue.ink2,
-    onSurface: Hue.paper,
-    error: Hue.alert,
-  ),
-  textSelectionTheme: TextSelectionThemeData(
-    cursorColor: Hue.flare,
-    selectionColor: Hue.flare.withValues(alpha: .35),
-    selectionHandleColor: Hue.flare,
-  ),
-  sliderTheme: const SliderThemeData(
-    trackHeight: 6,
-    activeTrackColor: Hue.flare,
-    inactiveTrackColor: Hue.line,
-    thumbColor: Hue.paper,
-    overlayColor: Color(0x22FF6A3D),
-    trackShape: RectangularSliderTrackShape(),
-  ),
-);
+ThemeData inkTheme() => lookTheme(Look.shell);
 
 /// Shown when the saved data cannot be opened. Nothing is deleted.
 class BootProblem extends StatelessWidget {

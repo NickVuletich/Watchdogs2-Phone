@@ -4,9 +4,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/mirror/checks.dart';
-import 'package:halftone/apps/relay/home.dart';
-import 'package:halftone/apps/scope/scope.dart';
+import 'package:halftone/apps/settings/checks.dart';
+import 'package:halftone/apps/settings/home.dart';
+import 'package:halftone/apps/settings/sensors.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
@@ -70,11 +70,18 @@ void main() {
     await p.shot('settings');
     await p.open('/app/settings/look');
     await p.shot('settings_look');
-    await p.tap('Ridge');
+    await p.tap(find.bySemanticsLabel('Original'));
+    await p.container.read(docsProvider('layout').notifier).put('home', {
+      'dock': ['ops'],
+      'grid': <String>[],
+    });
+    await p.settle();
+    await p.tap('Reset icon order');
+    expect(p.container.read(docsProvider('layout'))['home'], isNull);
     await p.tap('Late show');
     await p.tap('Calm');
     final prefs = p.container.read(prefsProvider);
-    expect((prefs.wallpaper, prefs.inks, prefs.motion), (5, 1, MotionLevel.calm));
+    expect((prefs.wallpaper, prefs.inks, prefs.motion), (0, 1, MotionLevel.calm));
     for (final s in ['you', 'alerts', 'privacy', 'storage', 'about', 'reset']) {
       await p.open('/app/settings/$s');
       await p.shot('settings_$s');
@@ -85,7 +92,7 @@ void main() {
     await p.settle();
     expect(p.world.visited, isEmpty);
     expect(p.world.scrip, 300);
-    expect(p.container.read(prefsProvider).wallpaper, 5, reason: 'settings stay');
+    expect(p.container.read(prefsProvider).wallpaper, 0, reason: 'settings stay');
   });
 
   testWidgets('a backup brings everything back, a bad file changes nothing', (t) async {
@@ -113,9 +120,9 @@ void main() {
     final net = FakeNet(
       (u, _, _, _) => '00000000000000000000000000000000000:3\r\n${hash.substring(5)}:2413945\r\n',
     );
-    final p = await withApps(t, ['mirror'], [netProvider.overrideWith(() => net)]);
-    await p.open('/app/mirror');
-    await p.shot('mirror');
+    final p = await withApps(t, <String>[], [netProvider.overrideWith(() => net)]);
+    await p.open('/app/settings/check');
+    await p.shot('privacy_check');
     await p.tap('Password');
     await t.enterText(find.byType(TextField), 'password1');
     await p.settle();
@@ -123,28 +130,24 @@ void main() {
     await p.tap('Check');
     expect(find.text('Seen 2,413,945 times'), findsOneWidget);
     expect(net.asked.single.path, '/range/${hash.substring(0, 5)}');
-    await p.shot('mirror_password');
+    await p.shot('privacy_check_password');
     expect(p.world.count('auditDone'), 1);
     expect(LeakCheck.find('ABC:0\nDEF:5', 'XYZ'), 0);
     await p.tap('Habits');
     await p.tap(find.byType(InkSwitch).first);
-    await p.shot('mirror_habits');
+    await p.shot('privacy_check_habits');
   });
 
   testWidgets('instruments show readings and say when there are none', (t) async {
-    final p = await withApps(
-      t,
-      ['scope'],
-      [
-        accelProvider.overrideWith((_) => Stream.value((x: .3, y: -.2, z: 9.7))),
-        spinProvider.overrideWith((_) => Stream.value((x: .1, y: .4, z: 0))),
-        magnetProvider.overrideWith((_) => Stream.value((x: -20.0, y: 20.0, z: -35.0))),
-        pressureProvider.overrideWith((_) => Stream.value(1009.2)),
-        wiresProvider.overrideWith((_) async => [(name: 'en0', address: '192.168.1.20', six: false)]),
-      ],
-    );
-    await p.open('/app/scope');
-    await p.shot('scope');
+    final p = await withApps(t, <String>[], [
+      accelProvider.overrideWith((_) => Stream.value((x: .3, y: -.2, z: 9.7))),
+      spinProvider.overrideWith((_) => Stream.value((x: .1, y: .4, z: 0))),
+      magnetProvider.overrideWith((_) => Stream.value((x: -20.0, y: 20.0, z: -35.0))),
+      pressureProvider.overrideWith((_) => Stream.value(1009.2)),
+      wiresProvider.overrideWith((_) async => [(name: 'en0', address: '192.168.1.20', six: false)]),
+    ]);
+    await p.open('/app/settings/sensors');
+    await p.shot('sensors');
     for (final tab in ['Level', 'Motion', 'Phone', 'Network']) {
       await p.tap(tab);
       await p.shot('scope_${tab.toLowerCase()}');
@@ -152,15 +155,11 @@ void main() {
   });
 
   testWidgets('a missing sensor is said plainly', (t) async {
-    final p = await withApps(
-      t,
-      ['scope'],
-      [
-        accelProvider.overrideWith((_) => Stream.error('none')),
-        magnetProvider.overrideWith((_) => Stream.error('none')),
-      ],
-    );
-    await p.open('/app/scope');
+    final p = await withApps(t, <String>[], [
+      accelProvider.overrideWith((_) => Stream.error('none')),
+      magnetProvider.overrideWith((_) => Stream.error('none')),
+    ]);
+    await p.open('/app/settings/sensors');
     expect(find.text('This device has no compass.'), findsOneWidget);
   });
 
@@ -204,13 +203,12 @@ void main() {
         {'entity_id': 'automation.x', 'state': 'on', 'attributes': <String, Object?>{}},
       ]);
     });
-    final p = await withApps(
-      t,
-      ['relay'],
-      [netProvider.overrideWith(() => net), secretsProvider.overrideWithValue(secrets)],
-    );
-    await p.open('/app/relay');
-    await p.shot('relay');
+    final p = await withApps(t, <String>[], [
+      netProvider.overrideWith(() => net),
+      secretsProvider.overrideWithValue(secrets),
+    ]);
+    await p.open('/app/settings/home');
+    await p.shot('home_control');
     await p.tap('Night shift');
     expect(p.container.read(homeProvider).gadgets.where((g) => g.on ?? false), hasLength(4));
     final home = p.container.read(homeProvider.notifier);
@@ -221,7 +219,7 @@ void main() {
     expect(p.container.read(homeProvider).gadgets.map((g) => g.name), ['Desk', 'Room']);
     await p.tap(find.byType(InkSwitch));
     expect(light, 'on');
-    await p.shot('relay_real');
+    await p.shot('home_control_real');
     await home.disconnect();
     expect(secrets.saved, isEmpty);
     expect(p.container.read(homeProvider).demo, isTrue);

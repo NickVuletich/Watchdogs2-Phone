@@ -1,14 +1,15 @@
 # Halftone
 
-A phone inside your phone. Halftone is a Flutter app with its own home screen, status rail, alerts and 21 apps that share one fictional city. It is inspired by the smartphone in Watch Dogs 2 and uses none of that game's art, names, sound or text. "Halftone" is a working title.
+A phone inside your phone. Halftone is a Flutter app with its own home screen, status rail, alerts and 13 apps that share one fictional city. It is inspired by the smartphone in Watch Dogs 2. The app icons and the background are supplied pictures from that game (see [Credits](#credits)); names, writing, music and code are original. "Halftone" is a working title.
 
-Some of it is real: camera, photos, music, offline maps, position, sensors, song recognition, weather and home control. Some of it is a game: the city network, the swarm, vehicles, crew, social feed and money. Everything in the game half carries a SIM tag and has no access to the network, which a test enforces.
+Some of it is real: camera, photos, contacts, music, offline maps, position, sensors, song recognition, weather and home control. Some of it is a game: hacking targets, the botnet, vehicles, passengers, crew, social feed and money. Everything in the game half says Simulated once in each app and has no access to the network, which a test enforces.
 
 - [PROGRESS.md](PROGRESS.md): what exists, and the state of each app
 - [TODO.md](TODO.md): what comes next, in order
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code is built, and how to add an app
 - [DECISIONS.md](DECISIONS.md): choices and the reasons for them
 - [TEST_RESULTS.md](TEST_RESULTS.md): what was tested, how, and what was not
+- [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md): every app in version 0.1 and 0.2, side by side
 - [docs/](docs/): the research and the original plan
 
 ## What you need
@@ -35,7 +36,7 @@ As a Mac window in the shape of a phone:
 flutter run -d macos
 ```
 
-Neither has a camera, so Cam shows a drawn test scene and marks those photos. Neither has a compass or motion sensors, and Scope says so.
+Neither has a camera, so Camera shows a picture from the story city and marks those photos. Neither has a compass or motion sensors, and Settings > Sensors says so.
 
 ## Put it on your iPhone
 
@@ -78,9 +79,9 @@ flutter test integration_test/tour_test.dart -d macos
 
 Nothing here needs an account. Two features take a key of your own, which is kept in the system keychain:
 
-- Earshot names commercial music with an [AudD](https://audd.io) token. The bundled tracks are recognised without one, offline.
-- Relay controls your own Home Assistant server with a long-lived access token.
+- Song Finder, in Music, names commercial music with an [AudD](https://audd.io) token. The bundled tracks are recognised without one, offline.
+- Settings > Home control works with your own Home Assistant server with a long-lived access token.
 
 ## Credits
 
-Map data © OpenStreetMap contributors (ODbL), tiles by Protomaps. Weather by Open-Meteo.com (CC BY 4.0). Leaked-password check by Have I Been Pwned. Typefaces Archivo and Departure Mono (SIL OFL). Music, art, icons and writing were made for this project; the scripts that generate the music are in [app/tools/](app/tools/).
+Map data © OpenStreetMap contributors (ODbL), tiles by Protomaps. Weather by Open-Meteo.com (CC BY 4.0). Leaked-password check by Have I Been Pwned. Typefaces Archivo and Departure Mono (SIL OFL). App icons and the background are supplied files, listed with their apps and the rights question in [docs/ASSET_INVENTORY.md](docs/ASSET_INVENTORY.md). Music, writing and all other pictures (vehicles, people, places, posters, covers) were made for this project; the scripts that generate them are in [app/tools/](app/tools/).

@@ -37,6 +37,14 @@ class Delivery {
   }
 }
 
+/// A finished ride with a passenger.
+class RideLog {
+  const RideLog(this.id, this.rider, this.from, this.to, this.stars, this.pay, this.at);
+  final String id, rider, from, to;
+  final int stars, pay;
+  final DateTime at;
+}
+
 class UserPost {
   UserPost(this.id, this.text, this.photo, this.at, this.reach);
   final String id, text;
@@ -106,6 +114,7 @@ class World {
   final favourites = <String>{};
   String? riding;
   final deliveries = <Delivery>[];
+  final rides = <RideLog>[]; // newest last
 
   // Field
   final visited = <String, DateTime>{};
@@ -194,6 +203,9 @@ class World {
 
   bool isInstalled(String app) => installed.contains(app);
   bool canOpen(String app) => installed.contains(app) && !paused.contains(app);
+
+  /// Average stars from passengers, or null before the first ride.
+  double? get driverRating => rides.isEmpty ? null : rides.fold(0, (s, r) => s + r.stars) / rides.length;
 
   Delivery? get activeDelivery {
     for (final d in deliveries.reversed) {
@@ -309,6 +321,18 @@ class World {
         }
       case Ev.deliveryCancelled:
         deliveries.where((d) => d.id == e.str('delivery')).firstOrNull?.cancelled = true;
+      case Ev.rideDone:
+        rides.add(
+          RideLog(
+            e.str('ride'),
+            e.str('rider'),
+            e.str('from'),
+            e.str('to'),
+            e.integer('stars'),
+            r.scrip,
+            e.at,
+          ),
+        );
       case Ev.placeVisited:
         visited[e.str('place')] = e.at;
         if (!e.flag('sim')) realVisits++;
@@ -338,18 +362,20 @@ class World {
       case Ev.followed:
         _toggle(following, e.str('person'), e.flag('on'));
       case Ev.moduleInstalled:
-        installed.add(e.str('app'));
-        _counts['paid:${e.str('app')}'] = 1;
-        paused.remove(e.str('app'));
-        final a = appById[e.str('app')];
-        if (a != null) {
+        // An app that has moved brings the one it lives in now.
+        final moved = movedApps[e.str('app')]?.app, id = moved ?? e.str('app'), a = appById[id];
+        if (a == null) break;
+        installed.add(id);
+        _counts['paid:$id'] = 1;
+        paused.remove(id);
+        if (moved == null) {
           _notify(e, 'depot', '${a.name} is ready', 'Added to your home screen', '/app/${a.id}', quiet: true);
         }
       case Ev.moduleRemoved:
         installed.remove(e.str('app'));
         paused.remove(e.str('app'));
       case Ev.moduleToggled:
-        _toggle(paused, e.str('app'), !e.flag('on'));
+        if (appById.containsKey(e.str('app'))) _toggle(paused, e.str('app'), !e.flag('on'));
       case Ev.messageRead:
         readMessages.add(e.str('message'));
       case Ev.messageReplied:
@@ -359,7 +385,7 @@ class World {
         songs.add(e);
       case Ev.recordEarned:
         earned.add(e.str('record'));
-        _notify(e, 'records', 'Record: ${e.str('name')}', r.label, '/app/records', quiet: true);
+        _notify(e, 'ops', 'Award: ${e.str('name')}', r.label, '/app/ops/awards', quiet: true);
       case Ev.levelUp:
         _announcedLevel = e.integer('level');
         _notify(e, 'research', 'Level ${e.integer('level')}', '+1 research point', '/app/research');

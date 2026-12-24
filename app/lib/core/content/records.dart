@@ -44,7 +44,16 @@ final records = <Record>[
     scrip: 300,
   ),
   Record('r_garage', 'Room for One More', 'Own five vehicles', 5, (w) => w.garage.length, scrip: 500),
-  Record('r_breaker', 'Closed Loop', 'Break ten circuits', 10, (w) => w.breakerSolved, scrip: 400),
+  Record('r_rides', 'Meter Running', 'Drive ten passengers', 10, (w) => w.rides.length, scrip: 300),
+  Record(
+    'r_rides2',
+    'Five Out of Five',
+    'Get five stars on five rides',
+    5,
+    (w) => w.rides.where((r) => r.stars == 5).length,
+    scrip: 500,
+  ),
+  Record('r_breaker', 'Closed Loop', 'Close ten circuits', 10, (w) => w.breakerSolved, scrip: 400),
   Record(
     'r_perfect',
     'No Wasted Moves',
@@ -66,5 +75,5 @@ final records = <Record>[
   Record('r_reach', 'Local Name', 'Reach 1,000 followers', 1000, (w) => w.reach, scrip: 300),
   Record('r_reach2', 'Front Page', 'Reach 10,000 followers', 10000, (w) => w.reach, scrip: 1500),
   Record('r_music', 'Side B', 'Play twenty tracks', 20, (w) => w.count('trackPlayed'), scrip: 200),
-  Record('r_audit', 'Know Yourself', 'Run a check in Mirror', 1, (w) => w.count('auditDone'), scrip: 150),
+  Record('r_audit', 'Know Yourself', 'Run a privacy check', 1, (w) => w.count('auditDone'), scrip: 150),
 ];

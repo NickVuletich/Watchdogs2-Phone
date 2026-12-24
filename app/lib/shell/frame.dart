@@ -11,13 +11,14 @@ import '../core/services/device.dart';
 import '../core/services/game.dart';
 import '../core/services/prefs.dart';
 import '../design/icons.dart';
+import '../design/look.dart';
 import '../design/tokens.dart';
 import '../design/widgets.dart';
 import 'centre.dart';
 import 'drawer.dart';
 import 'home.dart';
 
-/// The two paper rails and the progress strip. They never leave the screen.
+/// The two white rails and the progress strip. They never leave the screen.
 class PhoneFrame extends ConsumerWidget {
   const PhoneFrame({super.key, required this.location, required this.child});
   final String location;
@@ -118,20 +119,35 @@ class StatusRail extends ConsumerWidget {
         child: Container(
           color: Hue.paper,
           // Beside a camera cutout there is room on both sides, so use it.
-          height: math.max(top, 30),
-          padding: EdgeInsets.fromLTRB(top > 40 ? 26 : 16, top > 40 ? 12 : 0, top > 40 ? 22 : 16, 0),
+          height: math.max(top, 32),
+          padding: EdgeInsets.fromLTRB(top > 40 ? 24 : 14, top > 40 ? 12 : 0, top > 40 ? 24 : 14, 0),
           child: Row(
             children: [
-              Text(time, style: Type.state(17, Hue.ink)),
-              if (unread > 0) ...[
-                const SizedBox(width: 9),
-                Container(
-                  color: Hue.ink,
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  child: Text('${math.min(unread, 99)}', style: Type.state(12, Hue.paper)),
-                ),
-              ],
-              const Spacer(),
+              Expanded(
+                child: unread == 0
+                    ? const SizedBox()
+                    : ExcludeSemantics(
+                        child: Row(
+                          children: [
+                            const DecoratedBox(
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: Hue.badge),
+                              child: Icon(Icons.add_sharp, size: 17, color: Hue.paper),
+                            ),
+                            const SizedBox(width: 7),
+                            Flexible(
+                              child: Text(
+                                top > 40 ? '${math.min(unread, 99)} new' : 'New content available',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Type.strong(14, Hue.ink),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+              ),
+              Text(time, style: Type.strong(15, Hue.ink)),
+              const SizedBox(width: 8),
               Icon(
                 switch (link) {
                   Link.wifi => Icons.wifi_sharp,
@@ -145,9 +161,10 @@ class StatusRail extends ConsumerWidget {
               ),
               if (level != null) ...[
                 const SizedBox(width: 8),
-                Text('$level${power!.charging ? '+' : ''}', style: Type.state(14, Hue.ink)),
-                const SizedBox(width: 4),
-                CustomPaint(size: const Size(20, 10), painter: _BatteryPainter(level / 100)),
+                CustomPaint(
+                  size: const Size(25, 12),
+                  painter: _BatteryPainter(level / 100, charging: power!.charging),
+                ),
               ],
             ],
           ),
@@ -158,8 +175,9 @@ class StatusRail extends ConsumerWidget {
 }
 
 class _BatteryPainter extends CustomPainter {
-  _BatteryPainter(this.v);
+  _BatteryPainter(this.v, {required this.charging});
   final double v;
+  final bool charging;
   @override
   void paint(Canvas c, Size s) {
     final p = Paint()..color = Hue.ink;
@@ -171,12 +189,17 @@ class _BatteryPainter extends CustomPainter {
         ..strokeWidth = 1.6,
     );
     c.drawRect(Rect.fromLTWH(s.width - 2.4, 3, 2.4, s.height - 6), p);
-    c.drawRect(Rect.fromLTWH(2.6, 2.6, (s.width - 7.6) * v, s.height - 5.2), p);
+    c.drawRect(
+      Rect.fromLTWH(2.6, 2.6, (s.width - 7.6) * v, s.height - 5.2),
+      charging ? (Paint()..color = const Color(0xFF1E8A56)) : p,
+    );
   }
 
   @override
-  bool shouldRepaint(_BatteryPainter o) => o.v != v;
+  bool shouldRepaint(_BatteryPainter o) => o.v != v || o.charging != charging;
 }
+
+const stripHeight = 58.0;
 
 /// Level, points and scrip. A new alert takes its place for a few seconds.
 class ProgressStrip extends ConsumerStatefulWidget {
@@ -234,12 +257,17 @@ class _ProgressStripState extends ConsumerState<ProgressStrip> {
   Widget build(BuildContext context) {
     ref.listen(worldProvider, (_, w) => _collect(w));
     final n = _now;
-    return SizedBox(
-      height: 42,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        transitionBuilder: (c, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
-        child: n == null ? const _Progress() : _Banner(n, key: ValueKey(n.id)),
+    return MediaQuery.withClampedTextScaling(
+      // The strip has a fixed height.
+      maxScaleFactor: 1.08,
+      child: SizedBox(
+        height: stripHeight,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          transitionBuilder: (c, a) =>
+              SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: c),
+          child: n == null ? const _Progress() : _Banner(n, key: ValueKey(n.id)),
+        ),
       ),
     );
   }
@@ -251,7 +279,7 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final app = appById[n.app];
+    final app = appById[n.app], color = app?.color ?? Hue.brass, ink = Look.on(color);
     return Semantics(
       liveRegion: true,
       button: true,
@@ -260,21 +288,37 @@ class _Banner extends StatelessWidget {
           if (n.route != null) context.push(n.route!);
         },
         child: Container(
-          height: 42,
-          color: app?.color ?? Hue.brass,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
+          height: stripHeight,
+          color: color,
+          padding: const EdgeInsets.fromLTRB(10, 0, 12, 0),
           child: Row(
             children: [
-              TypeOn('${n.title}  ', Type.strong(15, Hue.ink)),
+              if (app != null)
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: Hue.ink, borderRadius: BorderRadius.circular(11)),
+                  child: AppIcon(app.id, size: 34),
+                ),
+              const SizedBox(width: 11),
               Expanded(
-                child: Text(
-                  n.body,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Type.state(12, Hue.ink).copyWith(height: 1.2),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TypeOn(n.title, Type.strong(16, ink).copyWith(height: 1.15)),
+                    if (n.body.isNotEmpty)
+                      Text(
+                        n.body,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.body(13.5, ink).copyWith(height: 1.25),
+                      ),
+                  ],
                 ),
               ),
-              if (n.route != null) const Icon(Icons.arrow_forward_sharp, size: 18, color: Hue.ink),
+              if (n.route != null) Icon(Icons.chevron_right_sharp, size: 24, color: ink),
             ],
           ),
         ),
@@ -308,9 +352,10 @@ class _Progress extends ConsumerWidget {
   const _Progress();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (level, progress, points, scrip) = ref.watch(
-      worldProvider.select((w) => (w.level, w.levelProgress, w.points, w.scrip)),
+    final (level, signal, points, scrip) = ref.watch(
+      worldProvider.select((w) => (w.level, w.signal, w.points, w.scrip)),
     );
+    final from = World.signalFor(level), to = World.signalFor(level + 1);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       // The status rail above already offers this as a button.
@@ -318,40 +363,67 @@ class _Progress extends ConsumerWidget {
       onTap: () => showCentre(context),
       child: Container(
         color: Hue.ink,
-        height: 42,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        height: stripHeight,
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 3),
         child: Row(
           children: [
-            Semantics(
-              label: 'Level $level',
-              excludeSemantics: true,
-              child: Text('$level', style: Type.display(22, Hue.flare)),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.favorite_sharp, size: 18, color: Hue.flare),
+                      const SizedBox(width: 7),
+                      ExcludeSemantics(
+                        child: Text('${grouped(signal)}/${grouped(to)}', style: Type.state(14.5)),
+                      ),
+                      const Spacer(),
+                      Text('Level $level', style: Type.strong(13)),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Meter((signal - from) / (to - from), height: 6, label: 'Progress to next level'),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      const Icon(Icons.payments_sharp, size: 16, color: Hue.paper2),
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: '$scrip scrip',
+                        excludeSemantics: true,
+                        child: Text('§${grouped(scrip)}', style: Type.state(13)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(width: 10),
-            Expanded(child: Meter(progress, height: 15, label: 'Progress to next level')),
-            const SizedBox(width: 12),
-            if (points > 0)
+            if (points > 0) ...[
+              const SizedBox(width: 12),
               Semantics(
                 container: true,
                 button: true,
                 label: '$points research points',
                 child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
                   onTap: () => context.push('/app/research'),
                   child: ExcludeSemantics(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      child: Tag('$points PT', color: Hue.dusk, solid: true),
+                    child: Container(
+                      height: 44,
+                      padding: const EdgeInsets.fromLTRB(5, 0, 11, 0),
+                      decoration: BoxDecoration(color: Hue.ink3, borderRadius: BorderRadius.circular(12)),
+                      child: Row(
+                        children: [
+                          const AppIcon('research', size: 32),
+                          const SizedBox(width: 5),
+                          Text('+$points', style: Type.state(17)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            const SizedBox(width: 10),
-            Semantics(
-              label: '$scrip scrip',
-              excludeSemantics: true,
-              child: Text('§${grouped(scrip)}', style: Type.state(15, Hue.brass)),
-            ),
+            ],
           ],
         ),
       ),
@@ -368,8 +440,6 @@ class BottomRail extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final home = location == '/';
     final editing = ref.watch(editingProvider);
-    final parts = Uri.parse(location).pathSegments;
-    final app = parts.length > 1 ? appById[parts[1]] : null;
     Widget side(String label, IconData icon, VoidCallback onTap, {bool right = false}) => Expanded(
       child: Semantics(
         container: true,
@@ -385,18 +455,21 @@ class BottomRail extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: right ? MainAxisAlignment.end : MainAxisAlignment.start,
               children: [
-                if (!right) Icon(icon, size: 20, color: Hue.ink),
-                if (!right) const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Type.strong(15, Hue.ink),
+                if (!right) Icon(icon, size: home ? 25 : 21, color: Hue.ink),
+                // The home screen keeps its rail clean.
+                if (!home)
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 7),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Type.strong(15, Hue.ink),
+                      ),
+                    ),
                   ),
-                ),
-                if (right) const SizedBox(width: 7),
-                if (right) Icon(icon, size: 20, color: Hue.ink),
+                if (right) Icon(icon, size: home ? 25 : 21, color: Hue.ink),
               ],
             ),
           ),
@@ -405,13 +478,13 @@ class BottomRail extends ConsumerWidget {
     );
     return Container(
       color: Hue.paper,
-      height: 46 + bottom * .62,
-      padding: EdgeInsets.fromLTRB(18, 0, 18, bottom * .62),
+      // The home bar of an iPhone lies over the last few points.
+      height: 44 + bottom * .4,
+      padding: EdgeInsets.fromLTRB(18, 0, 18, bottom * .4),
       child: home
           ? Row(
               children: [
                 side('Search', Icons.search_sharp, () => showDrawerSheet(context)),
-                const _Mark(),
                 side(
                   editing ? 'Done' : 'Edit',
                   editing ? Icons.check_sharp : Icons.edit_sharp,
@@ -423,47 +496,9 @@ class BottomRail extends ConsumerWidget {
           : Row(
               children: [
                 side('Back', Icons.arrow_back_sharp, () => goBack(context)),
-                if (app != null)
-                  // Paper icons need ink behind them to show on the paper rail.
-                  Container(
-                    color: app.color == Hue.paper ? Hue.ink : null,
-                    padding: const EdgeInsets.all(4),
-                    child: AppIcon(app.id, size: 26),
-                  ),
                 side('Home', Icons.apps_sharp, () => context.go('/'), right: true),
               ],
             ),
     );
   }
-}
-
-/// The product mark: two dots out of register.
-class _Mark extends StatelessWidget {
-  const _Mark();
-  @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
-    child: SizedBox(width: 34, height: 22, child: CustomPaint(painter: _MarkPainter())),
-  );
-}
-
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter();
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawCircle(Offset(s.width * .37, s.height / 2), 9.5, Paint()..color = Hue.flare);
-    c.drawCircle(
-      Offset(s.width * .63, s.height / 2),
-      9.5,
-      Paint()
-        ..color = Hue.ink
-        ..blendMode = BlendMode.srcOver,
-    );
-    c.save();
-    c.clipPath(Path()..addOval(Rect.fromCircle(center: Offset(s.width * .37, s.height / 2), radius: 9.5)));
-    c.drawCircle(Offset(s.width * .63, s.height / 2), 9.5, Paint()..color = const Color(0xFF8A2F16));
-    c.restore();
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter o) => false;
 }

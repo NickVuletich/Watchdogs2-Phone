@@ -4,12 +4,12 @@ import '../../design/tokens.dart';
 import '../model/modifiers.dart';
 
 enum Branch {
-  swarm('Swarm', 'More nodes, more cycles, less waiting', Hue.dusk),
-  trace('Trace', 'See more and do more to the city grid', Hue.tide),
-  motor('Motor', 'Faster drops and better prices', Hue.brass),
-  field('Field', 'Photos and places pay better', Hue.leaf),
-  press('Press', 'Reach people and get paid for it', Hue.flare),
-  bench('Bench', 'Time and tools for breaking circuits', Hue.rose);
+  botnet('Botnet', 'More nodes, more cycles, less waiting', Hue.dusk),
+  hacking('Hacking', 'See more and do more to the city grid', Hue.tide),
+  vehicles('Vehicles', 'Faster deliveries and better prices', Hue.brass),
+  scouting('Scouting', 'Photos and places pay better', Hue.leaf),
+  followers('Followers', 'Reach people and get paid for it', Hue.flare),
+  circuits('Circuits', 'Time and tools for closing circuits', Hue.amber);
 
   const Branch(this.label, this.about, this.color);
   final String label, about;
@@ -42,7 +42,7 @@ class Ability {
   final List<String> needs;
   final Map<Mod, double> mods;
 
-  /// Trace action this unlocks.
+  /// Target action this unlocks.
   final String? action;
 
   /// Guide lesson that must be finished first.
@@ -52,19 +52,19 @@ class Ability {
   String get effect {
     String pct(double v) => '${(v * 100).round()}%';
     return [
-      if (action != null) 'Unlocks "${actionNames[action]}" in Trace',
+      if (action != null) 'Unlocks "${actionNames[action]}" on targets',
       for (final MapEntry(:key, :value) in mods.entries)
         switch (key) {
           Mod.swarmCap => '+${value.round()} maximum cycles',
           Mod.swarmRegen => '+${value.toStringAsFixed(1)} cycles a minute',
-          Mod.traceDiscount => 'Trace actions cost ${pct(value)} less',
+          Mod.traceDiscount => 'Target actions cost ${pct(value)} less',
           Mod.heatShield => 'Actions leave ${pct(value)} less heat',
           Mod.deliverySpeed => 'Deliveries arrive ${pct(value)} sooner',
           Mod.dealerDiscount => 'Vehicles and fees cost ${pct(value)} less',
           Mod.fieldBonus => '${pct(value)} more signal from photos and places',
           Mod.reachBonus => '${pct(value)} more reach from posts',
           Mod.scripBonus => '${pct(value)} more scrip',
-          Mod.breakerTime => '+${value.round()} seconds in Breaker',
+          Mod.breakerTime => '+${value.round()} seconds per circuit',
           Mod.breakerHints => '+${value.round()} hint per circuit',
           Mod.scoutRange => 'Check in from ${value.round()} m further away',
         },
@@ -84,10 +84,10 @@ const actionNames = {
 };
 
 const abilities = <Ability>[
-  // Swarm
+  // Botnet
   Ability(
     'sw_root',
-    Branch.swarm,
+    Branch.botnet,
     'First Threads',
     'Teach idle machines to share a little time.',
     cost: 1,
@@ -97,7 +97,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'sw_pool',
-    Branch.swarm,
+    Branch.botnet,
     'Deeper Pool',
     'Nodes keep a reserve instead of idling.',
     cost: 2,
@@ -108,7 +108,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'sw_pulse',
-    Branch.swarm,
+    Branch.botnet,
     'Fast Pulse',
     'Shorter check-in interval between nodes.',
     cost: 2,
@@ -119,7 +119,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'sw_quiet',
-    Branch.swarm,
+    Branch.botnet,
     'Quiet Hours',
     'Work is spread out so nobody notices a spike.',
     cost: 3,
@@ -131,7 +131,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'sw_choir',
-    Branch.swarm,
+    Branch.botnet,
     'The Choir',
     'Every node hears every other node.',
     cost: 5,
@@ -141,10 +141,10 @@ const abilities = <Ability>[
     needs: ['sw_quiet'],
     mods: {Mod.swarmCap: 50, Mod.swarmRegen: 4},
   ),
-  // Trace
+  // Hacking
   Ability(
     'tr_eyes',
-    Branch.trace,
+    Branch.hacking,
     'Second Look',
     'Read a target twice for the price of once.',
     cost: 1,
@@ -154,7 +154,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'tr_siphon',
-    Branch.trace,
+    Branch.hacking,
     'Loose Change',
     'Round-off errors have to go somewhere.',
     cost: 2,
@@ -165,7 +165,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'tr_flicker',
-    Branch.trace,
+    Branch.hacking,
     'Bad Bulb',
     'Lights are the easiest thing to argue with.',
     cost: 2,
@@ -176,7 +176,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'tr_spoof',
-    Branch.trace,
+    Branch.hacking,
     'Borrowed Name',
     'Be whoever the door is expecting.',
     cost: 3,
@@ -188,7 +188,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'tr_reroute',
-    Branch.trace,
+    Branch.hacking,
     'Green Wave',
     'Signals change because you asked nicely.',
     cost: 3,
@@ -200,7 +200,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'tr_black',
-    Branch.trace,
+    Branch.hacking,
     'Lights Out',
     'One district. Eleven seconds. No witnesses.',
     cost: 6,
@@ -210,10 +210,10 @@ const abilities = <Ability>[
     needs: ['tr_spoof', 'tr_reroute'],
     action: 'blackout',
   ),
-  // Motor
+  // Vehicles
   Ability(
     'mo_lane',
-    Branch.motor,
+    Branch.vehicles,
     'Back Lanes',
     'Drivers learn the alleys.',
     cost: 1,
@@ -223,7 +223,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'mo_haggle',
-    Branch.motor,
+    Branch.vehicles,
     'Haggle Bot',
     'It never gets embarrassed.',
     cost: 2,
@@ -234,7 +234,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'mo_relay',
-    Branch.motor,
+    Branch.vehicles,
     'Hand-off Points',
     'Two drivers are faster than one.',
     cost: 2,
@@ -245,7 +245,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'mo_fleet',
-    Branch.motor,
+    Branch.vehicles,
     'Fleet Account',
     'Fictional paperwork, real discount.',
     cost: 4,
@@ -255,10 +255,10 @@ const abilities = <Ability>[
     needs: ['mo_haggle', 'mo_relay'],
     mods: {Mod.dealerDiscount: .2, Mod.deliverySpeed: .15},
   ),
-  // Field
+  // Scouting
   Ability(
     'fi_light',
-    Branch.field,
+    Branch.scouting,
     'Good Light',
     'Wait ten minutes. The picture gets better.',
     cost: 1,
@@ -268,7 +268,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'fi_reach',
-    Branch.field,
+    Branch.scouting,
     'Long Lens',
     'Close enough counts.',
     cost: 2,
@@ -279,7 +279,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'fi_eye',
-    Branch.field,
+    Branch.scouting,
     'Trained Eye',
     'You start seeing the grid behind the street.',
     cost: 2,
@@ -291,7 +291,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'fi_ghost',
-    Branch.field,
+    Branch.scouting,
     'City Memory',
     'Every place you visit teaches you the next one.',
     cost: 4,
@@ -300,10 +300,10 @@ const abilities = <Ability>[
     needs: ['fi_reach', 'fi_eye'],
     mods: {Mod.fieldBonus: .4, Mod.scoutRange: 150},
   ),
-  // Press
+  // Followers
   Ability(
     'pr_ink',
-    Branch.press,
+    Branch.followers,
     'Wet Ink',
     'Post while it still smudges.',
     cost: 1,
@@ -313,7 +313,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'pr_tips',
-    Branch.press,
+    Branch.followers,
     'Tip Jar',
     'Turns out people will pay for the truth.',
     cost: 2,
@@ -324,7 +324,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'pr_wheat',
-    Branch.press,
+    Branch.followers,
     'Wheatpaste',
     'The same poster on every wall.',
     cost: 2,
@@ -335,7 +335,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'pr_front',
-    Branch.press,
+    Branch.followers,
     'Front Page',
     'Nobody can say they did not see it.',
     cost: 4,
@@ -345,10 +345,10 @@ const abilities = <Ability>[
     needs: ['pr_tips', 'pr_wheat'],
     mods: {Mod.reachBonus: .5, Mod.scripBonus: .2},
   ),
-  // Bench
+  // Circuits
   Ability(
     'be_steady',
-    Branch.bench,
+    Branch.circuits,
     'Steady Hands',
     'Breathe out, then solder.',
     cost: 1,
@@ -358,7 +358,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'be_probe',
-    Branch.bench,
+    Branch.circuits,
     'Logic Probe',
     'It blinks at the wire you should have checked first.',
     cost: 2,
@@ -369,7 +369,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'be_salvage',
-    Branch.bench,
+    Branch.circuits,
     'Salvage',
     'Strip the board before you leave.',
     cost: 2,
@@ -380,7 +380,7 @@ const abilities = <Ability>[
   ),
   Ability(
     'be_master',
-    Branch.bench,
+    Branch.circuits,
     'Board Whisperer',
     'You hear the short before you see it.',
     cost: 4,

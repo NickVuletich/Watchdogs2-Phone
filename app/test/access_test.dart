@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
+import 'package:halftone/core/services/game.dart';
 
 import 'phone.dart';
 
@@ -53,9 +54,17 @@ void main() {
       await p.open('/app/${a.id}');
       check(a.id);
     }
-    for (final s in ['look', 'alerts', 'privacy', 'storage']) {
+    for (final s in ['look', 'alerts', 'privacy', 'check', 'sensors', 'home', 'storage']) {
       await p.open('/app/settings/$s');
       check('settings/$s');
+    }
+    await p.container.read(docsProvider('contacts').notifier).put('a1', {'name': 'Ada', 'phone': '555 0100'});
+    for (final r in [
+      'ops/targets', 'ops/circuits', 'ops/awards', 'research/botnet', 'scout/feed', 'scout/feed/moth', //
+      'deck/find', 'crew/a1', 'crew/new', 'crew/pica', 'driver/history',
+    ]) {
+      await p.open('/app/$r');
+      check(r);
     }
     expect(bad, isEmpty, reason: bad.join('\n'));
   });

@@ -36,6 +36,14 @@ class StreetRoute {
     return (lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t);
   }
 
+  /// The stretch between two shares of the way.
+  List<Spot> between(double a, double b) => [
+    along(a),
+    for (var i = 0; i < points.length; i++)
+      if (_at[i] > a * metres && _at[i] < b * metres) points[i],
+    along(b),
+  ];
+
   /// The part still ahead.
   List<Spot> after(double share) {
     final m = share.clamp(0.0, 1.0) * metres;

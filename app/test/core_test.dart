@@ -49,11 +49,11 @@ class Player {
     for (var i = 0; i < 400; i++) {
       final no = await g.trace(e, action);
       if (no == null) return;
-      if (no == 'Already scanned' || no == 'Already in your swarm') return;
+      if (no == 'Already scanned' || no == 'Already in your botnet') return;
       if (no.startsWith('Needs level')) {
         fail('$entity/$action: $no at level ${w.level}');
       }
-      if (no.contains('swarm holds')) {
+      if (no.contains('botnet holds')) {
         final next = entities.firstWhere(
           (n) => n.linkable && !w.nodes.containsKey(n.id) && n.level <= w.level,
           orElse: () => fail('$entity/$action: $no and nothing left to link'),

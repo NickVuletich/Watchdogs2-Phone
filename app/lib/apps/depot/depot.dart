@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,8 +9,9 @@ import '../../core/model/events.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/game.dart';
 import '../../core/services/prefs.dart';
-import '../../design/art.dart';
 import '../../design/icons.dart';
+import '../../design/look.dart';
+import '../../design/pictures.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 
@@ -25,65 +28,230 @@ class _DepotAppState extends ConsumerState<DepotApp> {
   @override
   Widget build(BuildContext context) {
     if (appById[widget.app] case final a?) return _Detail(a);
-    final w = ref.watch(worldProvider), g = ref.read(worldProvider.notifier);
-    final missing = catalogue.where((a) => !w.isInstalled(a.id)).toList();
-    final star = missing.where((a) => g.installBlock(a) == null).firstOrNull ?? missing.firstOrNull;
-    final groups = <String, List<AppManifest>>{};
-    for (final a in catalogue) {
-      if (_tab == 0 || w.isInstalled(a.id)) (groups[a.category] ??= []).add(a);
-    }
+    final w = ref.watch(worldProvider);
     return AppPage(
-      title: 'Depot',
-      color: Hue.leaf,
-      tabs: ['Everything', 'On this phone ${w.installed.length}'],
+      title: 'App Shop',
+      actions: [
+        Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: Semantics(
+            label: 'You have ${grouped(w.scrip)} scrip',
+            excludeSemantics: true,
+            child: Tag('§${grouped(w.scrip)}', color: Look.of(context).accent),
+          ),
+        ),
+      ],
+      tabs: ['Shop', 'On this phone ${w.installed.length}'],
       tab: _tab,
       onTab: (i) => setState(() => _tab = i),
-      child: ListView(
-        padding: Gap.page,
-        children: [
-          if (_tab == 0 && star != null) ...[
-            Semantics(
-              container: true,
-              button: true,
-              child: GestureDetector(
-                onTap: () => context.push('/app/depot/${star.id}'),
-                child: SizedBox(
-                  height: 190,
-                  child: Poster(
-                    seed: star.id.codeUnits.fold(3, (a, b) => a + b),
-                    inks: Inks('', star.color, Hue.dusk),
-                    cell: 6,
-                    shade: .7,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
+      child: _tab == 0 ? const _Shop() : const _Mine(),
+    );
+  }
+}
+
+class _Shop extends ConsumerWidget {
+  const _Shop();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final w = ref.watch(worldProvider), g = ref.read(worldProvider.notifier);
+    final missing = catalogue.where((a) => !w.isInstalled(a.id)).toList();
+    // Something to get, or else a different app every day.
+    final day = ref.read(clockProvider)().difference(DateTime(2026)).inDays;
+    final star =
+        missing.where((a) => g.installBlock(a) == null).firstOrNull ??
+        missing.firstOrNull ??
+        catalogue.where((a) => a.id != 'depot').elementAt(day % (catalogue.length - 1));
+    final groups = <String, List<AppManifest>>{};
+    for (final a in catalogue) {
+      (groups[a.category] ??= []).add(a);
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      children: [
+        _Feature(star, have: w.isInstalled(star.id)),
+        for (final e in groups.entries) ...[
+          Heading(e.key),
+          Panel(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            child: Column(
+              children: [
+                for (final (i, a) in e.value.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, indent: 76, color: Look.of(context).raised),
+                  _Row(a),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The colours of the app itself, so its page in the shop looks like it.
+Look _of(AppManifest a) => looks[a.id] ?? Look.shell;
+
+/// A window of the shop: one app, with its own screen in it.
+class _Feature extends ConsumerWidget {
+  const _Feature(this.a, {required this.have});
+  final AppManifest a;
+  final bool have;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = _of(a);
+    return Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        onTap: () {
+          ref.tick();
+          context.push('/app/depot/${a.id}');
+        },
+        child: Container(
+          height: 330,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Color.alphaBlend(l.accent.withValues(alpha: l.light ? .1 : .3), l.surface),
+                Color.alphaBlend(l.accent.withValues(alpha: l.light ? .5 : .12), l.ground),
+              ],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -44,
+                top: 40,
+                width: 214,
+                height: 400,
+                child: Transform.rotate(angle: .13, child: _Screen(a, 1)),
+              ),
+              Positioned(
+                left: 20,
+                top: 20,
+                bottom: 20,
+                width: 166,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AppIcon(a.id, size: 68),
+                    Expanded(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Misprint(star.name, size: 36, a: star.color),
-                          const SizedBox(height: 4),
-                          ColoredBox(
-                            color: Hue.ink,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                              child: Text(
-                                star.about,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Type.body(14),
-                              ),
+                          Text(
+                            a.name,
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                            style: l.title(l.width > 105 ? 29 : 35),
+                          ),
+                          const SizedBox(height: 6),
+                          Flexible(
+                            child: Text(
+                              a.about,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                              style: l.body(14.5),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    _Price(a, look: l),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A screen of an app in a small phone.
+class _Screen extends StatelessWidget {
+  const _Screen(this.a, this.n);
+  final AppManifest a;
+  final int n;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(5),
+    decoration: BoxDecoration(
+      color: Hue.ink,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 22, offset: Offset(0, 10))],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(19),
+      child: Pic(Art.screen(a.id, n), align: Alignment.topCenter),
+    ),
+  );
+}
+
+/// What it costs, or that it can be opened. Works as a button.
+class _Price extends ConsumerWidget {
+  const _Price(this.a, {this.look});
+  final AppManifest a;
+  final Look? look;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final w = ref.watch(worldProvider), l = look ?? Look.of(context);
+    final has = w.isInstalled(a.id), paused = w.paused.contains(a.id);
+    final short = !has && w.level < a.level;
+    final free = a.price == 0 || w.count('paid:${a.id}') > 0;
+    final text = paused
+        ? 'Paused'
+        : has
+        ? 'Open'
+        : short
+        ? 'Level ${a.level}'
+        : free
+        ? 'Get'
+        : '§${a.price}';
+    final strong = !has && !short;
+    return Semantics(
+      container: true,
+      button: true,
+      label: '$text, ${a.name}',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          ref.tick();
+          has && !paused && a.id != 'depot' ? context.go('/app/${a.id}') : context.push('/app/depot/${a.id}');
+        },
+        child: ExcludeSemantics(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Container(
+              constraints: const BoxConstraints(minWidth: 72, minHeight: 34),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                // On the coloured window only a full contrast is easy to see.
+                color: strong ? l.accent : (look == null ? l.raised : l.text),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: Type.strong(
+                  14.5,
+                  strong ? Look.on(l.accent) : (look == null ? l.text : Look.on(l.text)),
                 ),
               ),
             ),
-          ],
-          for (final e in groups.entries) ...[Heading(e.key), for (final a in e.value) _Row(a)],
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -94,47 +262,126 @@ class _Row extends ConsumerWidget {
   final AppManifest a;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final w = ref.watch(worldProvider), has = w.isInstalled(a.id);
-    final paid = w.count('paid:${a.id}') > 0;
+    final l = Look.of(context), paused = ref.watch(worldProvider).paused.contains(a.id);
     return Semantics(
       container: true,
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => context.push('/app/depot/${a.id}'),
+        onTap: () {
+          ref.tick();
+          context.push('/app/depot/${a.id}');
+        },
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(
             children: [
-              AppIcon(a.id, size: 52),
+              AppIcon(a.id, size: 62, dim: paused),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(a.name, style: Type.strong(17)),
+                    Text(a.name, style: l.title(18)),
+                    const SizedBox(height: 1),
                     Text(
                       a.about,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: Type.body(13.5, Hue.mute),
+                      style: l.small(13.5).copyWith(height: 1.25),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 10),
-              if (w.paused.contains(a.id))
-                const Tag('PAUSED', color: Hue.brass)
-              else if (has)
-                const Icon(Icons.check_sharp, size: 20, color: Hue.leaf)
-              else if (w.level < a.level)
-                Tag('LEVEL ${a.level}', color: Hue.alert)
-              else
-                Tag(a.price == 0 || paid ? 'FREE' : '§${a.price}', color: Hue.brass),
+              _Price(a),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What is installed, with a switch where an app can be paused.
+class _Mine extends ConsumerWidget {
+  const _Mine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context), w = ref.watch(worldProvider), g = ref.read(worldProvider.notifier);
+    final mine = catalogue.where((a) => w.isInstalled(a.id)).toList();
+    final yours = mine.where((a) => !a.core).toList(), fixed = mine.where((a) => a.core).toList();
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+      children: [
+        Text(
+          'Paused apps keep their data and leave the home screen. Open an app\'s page to remove it.',
+          style: l.body(15, l.mute),
+        ),
+        if (yours.isNotEmpty) ...[
+          const Heading('Yours', top: 20),
+          for (final a in yours)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Panel(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+                child: Row(
+                  children: [
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Page of ${a.name}',
+                      child: GestureDetector(
+                        onTap: () => context.push('/app/depot/${a.id}'),
+                        child: AppIcon(a.id, size: 52, dim: w.paused.contains(a.id)),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: InkSwitch(
+                        a.name,
+                        about: w.paused.contains(a.id) ? 'Paused' : 'In use',
+                        value: !w.paused.contains(a.id),
+                        onChanged: (on) => g.perform(Draft(Ev.moduleToggled, {'app': a.id, 'on': on})),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+        const Heading('Part of the phone'),
+        Panel(
+          child: Wrap(
+            runSpacing: 16,
+            children: [
+              for (final a in fixed)
+                FractionallySizedBox(
+                  widthFactor: 1 / 3,
+                  child: Semantics(
+                    container: true,
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        ref.tick();
+                        context.push('/app/depot/${a.id}');
+                      },
+                      child: Column(
+                        children: [
+                          AppIcon(a.id, size: 56),
+                          const SizedBox(height: 6),
+                          Text(a.name, textAlign: TextAlign.center, style: l.strong(13.5)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -147,14 +394,14 @@ class _Detail extends ConsumerStatefulWidget {
 }
 
 class _DetailState extends ConsumerState<_Detail> with SingleTickerProviderStateMixin {
-  late final AnimationController _print = AnimationController(
+  late final AnimationController _get = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1300),
   );
 
   @override
   void dispose() {
-    _print.dispose();
+    _get.dispose();
     super.dispose();
   }
 
@@ -164,133 +411,262 @@ class _DetailState extends ConsumerState<_Detail> with SingleTickerProviderState
     final no = g.installBlock(widget.a);
     if (no != null) return say(context, no);
     // The app is already inside this one, so the wait is only for show.
-    if (canMove(context, ref)) await _print.forward(from: 0);
+    if (canMove(context, ref)) await _get.forward(from: 0);
     final problem = await g.install(widget.a);
     if (!mounted) return;
-    _print.reset();
+    _get.reset();
     problem == null ? ref.slam() : say(context, problem);
   }
 
   @override
   Widget build(BuildContext context) {
     final a = widget.a, w = ref.watch(worldProvider), g = ref.read(worldProvider.notifier);
+    final l = Look.of(context), own = _of(a);
     final has = w.isInstalled(a.id), paused = w.paused.contains(a.id);
     final paid = w.count('paid:${a.id}') > 0, block = has ? null : g.installBlock(a);
-    return AppPage(
-      title: a.name,
-      color: a.color,
-      sim: a.reality == Reality.simulated,
-      compact: true,
-      child: ListView(
-        padding: Gap.page,
-        children: [
-          Row(
-            children: [
-              AnimatedBuilder(
-                animation: _print,
-                builder: (_, child) => _print.isAnimating
-                    ? Stack(
-                        children: [
-                          AppIcon(a.id, size: 92, dim: true),
-                          ClipRect(
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: _print.value,
-                              child: child,
+    const side = EdgeInsets.symmetric(horizontal: 20);
+    return ColoredBox(
+      color: l.ground,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color.alphaBlend(own.accent.withValues(alpha: .34), l.ground), l.ground],
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 26, 20, 0),
+              child: Row(
+                children: [
+                  AnimatedBuilder(
+                    animation: _get,
+                    builder: (_, child) => CustomPaint(
+                      foregroundPainter: _get.isAnimating ? _RingPainter(_get.value, l.accent) : null,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Transform.scale(scale: _get.isAnimating ? .62 : 1, child: child),
+                      ),
+                    ),
+                    child: AppIcon(a.id, size: 112, dim: paused),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(header: true, child: Text(a.name, style: l.title(32))),
+                        const SizedBox(height: 4),
+                        Text(a.maker, style: l.strong(15.5, l.accent)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!has)
+                    AnimatedBuilder(
+                      animation: _get,
+                      builder: (_, _) => InkButton(
+                        _get.isAnimating
+                            ? 'Installing, ${(_get.value * 100).round()}%'
+                            : a.price == 0 || paid
+                            ? 'Install'
+                            : 'Install for §${a.price}',
+                        icon: Icons.download_sharp,
+                        wide: true,
+                        onTap: block != null || _get.isAnimating ? null : _install,
+                      ),
+                    )
+                  else if (paused)
+                    InkButton(
+                      'Resume',
+                      icon: Icons.play_arrow_sharp,
+                      wide: true,
+                      onTap: () => g.perform(Draft(Ev.moduleToggled, {'app': a.id, 'on': true})),
+                    )
+                  else if (a.id != 'depot')
+                    InkButton(
+                      'Open',
+                      icon: Icons.arrow_forward_sharp,
+                      wide: true,
+                      onTap: () => context.go('/app/${a.id}'),
+                    ),
+                  if (block != null) ...[
+                    const SizedBox(height: 10),
+                    Text(block, style: l.strong(15)),
+                    Text('Jobs in Operations pay scrip and signal.', style: l.small(14)),
+                  ],
+                  const SizedBox(height: 18),
+                  IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        for (final (i, (icon, top, under)) in [
+                          (
+                            a.reality == Reality.real ? Icons.verified_sharp : Icons.theater_comedy_sharp,
+                            switch (a.reality) {
+                              Reality.real => 'Real',
+                              Reality.simulated => 'Simulated',
+                              Reality.mixed => 'Both',
+                            },
+                            a.reality == Reality.mixed ? 'real and simulated' : 'kind',
+                          ),
+                          (Icons.category_sharp, a.category, 'shelf'),
+                          (Icons.sell_sharp, a.price == 0 ? 'Free' : '§${a.price}', 'price'),
+                        ].indexed) ...[
+                          if (i > 0) VerticalDivider(width: 1, thickness: 1, color: l.line),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Icon(icon, size: 22, color: l.accent),
+                                const SizedBox(height: 4),
+                                Text(top, textAlign: TextAlign.center, style: l.strong(15)),
+                                Text(under, textAlign: TextAlign.center, style: l.small(12.5)),
+                              ],
                             ),
                           ),
                         ],
-                      )
-                    : child!,
-                child: AppIcon(a.id, size: 92, dim: paused),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(a.maker, style: Type.strong(16)),
-                    Text(a.category, style: Type.body(14, Hue.mute)),
-                    const SizedBox(height: 8),
-                    Tag(
-                      a.reality.label.toUpperCase(),
-                      color: switch (a.reality) {
-                        Reality.real => Hue.leaf,
-                        Reality.simulated => Hue.dusk,
-                        Reality.mixed => Hue.tide,
-                      },
+                      ],
                     ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 26),
+              child: Row(
+                children: [
+                  for (final n in const [1, 2])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 14),
+                      child: Semantics(
+                        image: true,
+                        label: 'Screen $n of ${a.name}',
+                        child: SizedBox(width: 206, height: 352, child: _Screen(a, n)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: side,
+              child: Text(a.about, style: l.body(17.5)),
+            ),
+            const Padding(padding: side, child: Heading('Good to know')),
+            Padding(
+              padding: side,
+              child: Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Column(
+                  children: [
+                    for (final (icon, name, text) in [
+                      (Icons.wifi_off_sharp, 'Connection', a.offline),
+                      (
+                        Icons.back_hand_sharp,
+                        'May ask for',
+                        a.needs.isEmpty ? 'Nothing' : a.needs.join('\n'),
+                      ),
+                      if (a.level > 1) (Icons.trending_up_sharp, 'Needs', 'Level ${a.level}'),
+                      if (a.price > 0) (Icons.sell_sharp, 'Price', '§${a.price}, simulated money'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: MergeSemantics(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(icon, size: 22, color: l.accent),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(name, style: l.small(13)),
+                                    Text(text, style: l.body(15.5)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          if (!has)
-            AnimatedBuilder(
-              animation: _print,
-              builder: (_, _) => InkButton(
-                _print.isAnimating
-                    ? 'Printing'
-                    : a.price == 0 || paid
-                    ? 'Install'
-                    : 'Install for §${a.price}',
-                icon: Icons.download_sharp,
-                color: a.color,
-                wide: true,
-                onTap: block != null || _print.isAnimating ? null : _install,
+            ),
+            if (has && !a.core)
+              Padding(
+                padding: side,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Heading('Manage'),
+                    Panel(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          InkSwitch(
+                            'Use this app',
+                            about: 'Paused apps keep their data and leave the home screen.',
+                            value: !paused,
+                            onChanged: (on) => g.perform(Draft(Ev.moduleToggled, {'app': a.id, 'on': on})),
+                          ),
+                          const SizedBox(height: 10),
+                          HoldButton(
+                            'Remove',
+                            color: Hue.badge,
+                            onDone: () => g.perform(Draft(Ev.moduleRemoved, {'app': a.id})),
+                          ),
+                          const SizedBox(height: 8),
+                          Text('Your progress stays. Installing it again is free.', style: l.small(13.5)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else if (a.core)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                child: Text('Part of the phone, so it cannot be removed.', style: l.small(14)),
               ),
-            )
-          else if (paused)
-            InkButton(
-              'Resume',
-              icon: Icons.play_arrow_sharp,
-              color: a.color,
-              wide: true,
-              onTap: () => g.perform(Draft(Ev.moduleToggled, {'app': a.id, 'on': true})),
-            )
-          else if (a.id != 'depot')
-            InkButton(
-              'Open',
-              icon: Icons.arrow_forward_sharp,
-              color: a.color,
-              wide: true,
-              onTap: () => context.go('/app/${a.id}'),
-            ),
-          if (block != null) ...[
-            const SizedBox(height: 10),
-            Text(block, style: Type.strong(14.5, Hue.brass)),
-            Text('Jobs in Ops pay scrip and signal.', style: Type.body(14, Hue.mute)),
           ],
-          const SizedBox(height: 20),
-          Text(a.about, style: Type.body(18)),
-          const Heading('Good to know'),
-          Fact('Connection', a.offline),
-          Fact('May ask for', a.needs.isEmpty ? 'Nothing' : a.needs.join(', ')),
-          Fact('Price', a.price == 0 ? 'Free' : '§${a.price}, simulated money'),
-          if (a.level > 1) Fact('Needs', 'Level ${a.level}'),
-          if (has && !a.core) ...[
-            const Heading('Manage'),
-            InkSwitch(
-              'Use this app',
-              about: 'Paused apps keep their data and leave the home screen.',
-              value: !paused,
-              onChanged: (on) => g.perform(Draft(Ev.moduleToggled, {'app': a.id, 'on': on})),
-            ),
-            const SizedBox(height: 12),
-            HoldButton(
-              'Remove',
-              color: Hue.alert,
-              onDone: () => g.perform(Draft(Ev.moduleRemoved, {'app': a.id})),
-            ),
-            const SizedBox(height: 8),
-            Text('Your progress stays. Installing it again is free.', style: Type.body(13.5, Hue.mute)),
-          ] else if (a.core) ...[
-            const SizedBox(height: 18),
-            Text('Part of the phone, so it cannot be removed.', style: Type.body(14, Hue.mute)),
-          ],
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Closes around the icon while the app installs.
+class _RingPainter extends CustomPainter {
+  _RingPainter(this.v, this.color);
+  final double v;
+  final Color color;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Rect.fromCircle(center: s.center(Offset.zero), radius: s.shortestSide / 2 - 6);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    c
+      ..drawArc(r, 0, math.pi * 2, false, p..color = color.withValues(alpha: .18))
+      ..drawArc(r, -math.pi / 2, math.pi * 2 * v, false, p..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter o) => o.v != v;
 }

@@ -32,7 +32,7 @@ const people = <Person>[
   ),
   Person('meridian', 'Meridian Civic', 'meridian', 'Better scores. Better streets. Better you.', Hue.paper),
   Person('baytide', 'Bay Tide', 'baytide', 'Fog, ferries and other slow news.', Hue.leaf),
-  Person('overcast', 'Overcast Radio', 'overcast.fm', 'Broadcasting from under the marine layer.', Hue.rose),
+  Person('overcast', 'Overcast Radio', 'overcast.fm', 'Broadcasting from under the marine layer.', Hue.amber),
 ];
 
 final personById = {for (final p in people) p.id: p};
@@ -127,7 +127,7 @@ const posts = <Post>[
   Post(
     'e_nodes',
     'moth',
-    'the swarm hums in b flat now. five nodes. that is a chord',
+    'the botnet hums in b flat now. five nodes. that is a chord',
     402,
     when: _fifthNode,
     art: 19,
@@ -207,7 +207,7 @@ const threads = <String, List<Message>>{
       choices: ['Who is this?', 'What do you need?'],
       answers: [
         'Pica. I run a printing press nobody has a licence for.',
-        'Straight to it. I like that. Open Ops and take the first job.',
+        'Straight to it. I like that. Open Operations and take the first job.',
       ],
     ),
     Message(
@@ -253,7 +253,7 @@ const threads = <String, List<Message>>{
   'moth': [
     Message(
       'moth1',
-      'every node you link makes the swarm bigger. bigger swarm, more cycles. dont let the heat climb',
+      'every node you link makes the botnet bigger. bigger botnet, more cycles. dont let the heat climb',
       after: 'op_wake',
       choices: ['What is heat?', 'Got it'],
       answers: [
@@ -263,7 +263,7 @@ const threads = <String, List<Message>>{
     ),
     Message(
       'moth2',
-      'found a circuit puzzle in the relay firmware. no idea who hides a puzzle in firmware. open breaker',
+      'found a circuit puzzle in the relay firmware. no idea who hides a puzzle in firmware. open circuits, its in operations',
       after: 'op_change',
       choices: ['On it', 'Why me?'],
       answers: ['turn the tiles, close the loop', 'your hands are steadier. i had nine coffees'],
@@ -272,7 +272,7 @@ const threads = <String, List<Message>>{
   'gutter': [
     Message(
       'gutter1',
-      'I need pictures. Not good ones. True ones. Post them on Chorus and people will follow.',
+      'I need pictures. Not good ones. True ones. Post them on the feed and people will follow.',
       after: 'op_wake',
       choices: ['Paid?', 'Anything specific?'],
       answers: [

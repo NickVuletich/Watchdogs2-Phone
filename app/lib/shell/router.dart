@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,44 +7,45 @@ import '../apps/registry.dart';
 import '../core/content/catalogue.dart';
 import '../core/services/game.dart';
 import '../core/services/prefs.dart';
-import '../design/tokens.dart';
+import '../design/look.dart';
 import 'frame.dart';
 import 'home.dart';
 
-/// Where the last app was opened from, so the wipe starts there.
-Offset? wipeOrigin;
+/// Where the last app was opened from, so it grows from there.
+Offset? openedFrom;
 
 final routerProvider = Provider<GoRouter>((ref) {
-  Page<void> page(GoRouterState s, Widget child, Color color) {
+  Page<void> page(GoRouterState s, Widget child) {
     final motion = ref.read(prefsProvider).motion;
-    final origin = wipeOrigin;
+    final origin = openedFrom;
     return CustomTransitionPage(
       key: s.pageKey,
       name: s.matchedLocation,
       child: child,
-      transitionDuration: Duration(milliseconds: motion == MotionLevel.full ? 420 : 160),
-      reverseTransitionDuration: Duration(milliseconds: motion == MotionLevel.full ? 300 : 120),
+      transitionDuration: Duration(milliseconds: motion == MotionLevel.full ? 240 : 160),
+      reverseTransitionDuration: Duration(milliseconds: motion == MotionLevel.full ? 200 : 120),
       transitionsBuilder: (context, a, _, child) =>
           motion != MotionLevel.full || MediaQuery.disableAnimationsOf(context)
           ? FadeTransition(
               opacity: motion == MotionLevel.off ? const AlwaysStoppedAnimation(1) : a,
               child: child,
             )
-          : DotWipe(animation: a, color: color, origin: origin, child: child),
+          : OpenFrom(animation: a, origin: origin, child: child),
     );
   }
 
   Page<void> app(GoRouterState s) {
     final id = s.pathParameters['id']!;
-    final m = appById[id];
     return page(
       s,
       KeyedSubtree(
         // A new link starts the app afresh, even when it is already open.
         key: ValueKey(s.uri.toString()),
-        child: buildApp(id, s.pathParameters['sub'], s.uri.queryParameters),
+        child: Themed(
+          look: looks[id] ?? Look.shell,
+          child: buildApp(id, s.pathParameters['sub'], s.pathParameters['item'], s.uri.queryParameters),
+        ),
       ),
-      m?.color ?? Hue.flare,
     );
   }
 
@@ -55,8 +54,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (_, s) {
       final parts = s.uri.pathSegments;
       if (parts.length < 2 || parts.first != 'app') return null;
+      if (movedLink(s.uri) case final to?) return to;
       if (!appById.containsKey(parts[1])) return '/';
-      // An app that is not installed or is paused opens its Depot page.
+      // An app that is not installed or is paused opens its page in App Shop.
       if (!ref.read(worldProvider).canOpen(parts[1])) return '/app/depot/${parts[1]}';
       return null;
     },
@@ -64,13 +64,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ShellRoute(
         builder: (_, s, child) => PhoneFrame(location: s.uri.path, child: child),
         routes: [
-          GoRoute(path: '/', pageBuilder: (_, s) => page(s, const HomeScreen(), Hue.ink)),
+          GoRoute(path: '/', pageBuilder: (_, s) => page(s, const HomeScreen())),
           GoRoute(path: '/app/:id', pageBuilder: (_, s) => app(s)),
           GoRoute(path: '/app/:id/:sub', pageBuilder: (_, s) => app(s)),
+          GoRoute(path: '/app/:id/:sub/:item', pageBuilder: (_, s) => app(s)),
         ],
       ),
     ],
-    errorPageBuilder: (_, s) => page(s, const HomeScreen(), Hue.ink),
+    errorPageBuilder: (_, s) => page(s, const HomeScreen()),
   );
   ref.onDispose(router.dispose);
   return router;
@@ -82,62 +83,24 @@ void openLink(BuildContext context, String route) {
   context.push(route);
 }
 
-/// Dots of ink grow from [origin], cover the old screen, then shrink off the new one.
-class DotWipe extends StatelessWidget {
-  const DotWipe({super.key, required this.animation, required this.color, this.origin, required this.child});
+/// The app grows out of the icon it was opened from.
+class OpenFrom extends StatelessWidget {
+  const OpenFrom({super.key, required this.animation, this.origin, required this.child});
   final Animation<double> animation;
-  final Color color;
   final Offset? origin;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: animation,
-    child: child,
-    builder: (_, child) {
-      final v = animation.value;
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Offstage(offstage: v < .5, child: child),
-          if (v > 0 && v < 1) IgnorePointer(child: CustomPaint(painter: _WipePainter(v, color, origin))),
-        ],
-      );
-    },
-  );
-}
-
-class _WipePainter extends CustomPainter {
-  _WipePainter(this.v, this.color, this.origin);
-  final double v;
-  final Color color;
-  final Offset? origin;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const cell = 30.0;
-    final o = origin ?? size.center(Offset.zero);
-    final far = [
-      o,
-      Offset(size.width - o.dx, o.dy),
-      Offset(o.dx, size.height - o.dy),
-      Offset(size.width - o.dx, size.height - o.dy),
-    ].map((e) => e.distance).reduce(math.max);
-    final growing = v < .5;
-    final t = growing ? v * 2 : (v - .5) * 2;
-    final p = Paint()..color = color;
-    canvas.clipRect(Offset.zero & size);
-    var row = 0;
-    for (var y = 0.0; y < size.height + cell; y += cell * .87, row++) {
-      for (var x = row.isOdd ? cell / 2 : 0.0; x < size.width + cell; x += cell) {
-        final d = (Offset(x, y) - o).distance / far;
-        final local = ((t * 1.6 - d) / .6).clamp(0.0, 1.0);
-        final r = (growing ? local : 1 - local) * cell * .62;
-        if (r > .4) canvas.drawCircle(Offset(x, y), r, p);
-      }
-    }
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context), o = origin ?? size.center(Offset.zero);
+    final curve = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+    return FadeTransition(
+      opacity: animation,
+      child: ScaleTransition(
+        scale: Tween(begin: .82, end: 1.0).animate(curve),
+        alignment: Alignment(o.dx / size.width * 2 - 1, o.dy / size.height * 2 - 1),
+        child: child,
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_WipePainter old) => old.v != v;
 }

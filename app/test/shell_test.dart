@@ -5,9 +5,7 @@ import 'package:halftone/design/art.dart';
 
 import 'package:material_ui/material_ui.dart';
 
-import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
-import 'package:halftone/core/services/actions.dart';
 
 import 'phone.dart';
 
@@ -16,13 +14,13 @@ void main() {
     final p = await Phone.start(t);
     await p.shot('home');
     expect(find.text('Wake the Kiosks'), findsOneWidget);
-    await p.tap('Search');
+    await p.tap(find.bySemanticsLabel('Search'));
     await p.shot('drawer');
     await t.tapAt(const Offset(200, 40));
     await p.settle();
   });
 
-  testWidgets('moving artwork can be switched off and on again', (t) async {
+  testWidgets('moving drawings can be switched off and on again', (t) async {
     final p = await Phone.start(
       t,
       docs: {
@@ -34,10 +32,10 @@ void main() {
     await p.tap('Pick it up');
     await p.tap('That is me');
     for (var i = 0; i < 4; i++) {
-      await p.tap('Moving wallpaper');
+      await p.tap('Animations');
     }
     await p.tap('Switch it on');
-    for (final app in ['', 'app/swarm', 'app/trace', 'app/research']) {
+    for (final app in ['', 'app/research/botnet', 'app/ops/targets', 'app/research']) {
       await p.open('/$app');
       for (final motion in ['calm', 'full', 'off', 'full']) {
         await p.container.read(prefsProvider.notifier).set('motion', motion);
@@ -48,7 +46,7 @@ void main() {
 
   testWidgets('the keyboard replaces the bottom rail and can be put away', (t) async {
     final p = await Phone.start(t);
-    await p.open('/app/chorus/new');
+    await p.open('/app/scout/feed/new');
     expect(find.text('Home'), findsOneWidget);
     await p.tap(find.byType(TextField));
     t.view.viewInsets = const FakeViewPadding(bottom: 640);
@@ -65,8 +63,7 @@ void main() {
 
   testWidgets('a form in a sheet stays whole above the keyboard', (t) async {
     final p = await Phone.start(t);
-    await p.game.install(appById['relay']!);
-    await p.open('/app/relay');
+    await p.open('/app/settings/home');
     await p.tap(find.bySemanticsLabel('Connect your home'));
     t.view.viewInsets = FakeViewPadding(bottom: 346 * t.view.devicePixelRatio);
     addTearDown(t.view.resetViewInsets);
@@ -81,12 +78,12 @@ void main() {
 
   testWidgets('a search result opens while the keyboard is up', (t) async {
     final p = await Phone.start(t);
-    await p.tap('Search');
+    await p.tap(find.bySemanticsLabel('Search'));
     t.view.viewInsets = FakeViewPadding(bottom: 346 * t.view.devicePixelRatio);
     addTearDown(t.view.resetViewInsets);
-    await t.enterText(find.byType(TextField), 'breaker');
+    await t.enterText(find.byType(TextField), 'delivery');
     await p.settle();
-    await p.tap('In Depot');
+    await p.tap('In App Shop');
     t.view.resetViewInsets();
     await p.settle();
     expect(find.text('Install'), findsOneWidget);

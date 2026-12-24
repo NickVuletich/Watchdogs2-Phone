@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/prefs.dart';
-import 'art.dart';
+import 'look.dart';
 import 'tokens.dart';
 
 /// Whether decorative movement is allowed right now.
@@ -13,49 +13,40 @@ bool canMove(BuildContext context, WidgetRef ref) =>
     ref.watch(prefsProvider.select((p) => p.motion)) == MotionLevel.full &&
     !MediaQuery.disableAnimationsOf(context);
 
-/// A title printed with one plate out of register.
-class Misprint extends StatelessWidget {
-  const Misprint(
-    this.text, {
-    super.key,
-    this.size = 34,
-    this.a = Hue.flare,
-    this.color = Hue.paper,
-    this.lines = 2,
-  });
+/// The large title of a page.
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key, this.size = 34, this.color, this.lines = 2});
   final String text;
   final double size;
-  final Color a, color;
+  final Color? color;
   final int lines;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    children: [
-      ExcludeSemantics(
-        child: Transform.translate(
-          offset: Offset(size * .055, size * .045),
-          child: Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: Type.display(size, a)),
-        ),
-      ),
-      Text(text, maxLines: lines, overflow: TextOverflow.ellipsis, style: Type.display(size, color)),
-    ],
+  Widget build(BuildContext context) => Text(
+    text,
+    maxLines: lines,
+    overflow: TextOverflow.ellipsis,
+    style: Look.of(context).title(size, color),
   );
 }
 
-/// The main button. Its two plates line up when pressed.
+/// Corners as round as those of the supplied icon tiles.
+const corner = BorderRadius.all(Radius.circular(4));
+
+/// The main button. [quiet] ones are outlined.
 class InkButton extends ConsumerStatefulWidget {
   const InkButton(
     this.label, {
     super.key,
     required this.onTap,
-    this.color = Hue.flare,
+    this.color,
     this.quiet = false,
     this.icon,
     this.wide = false,
   });
   final String label;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
   final bool quiet, wide;
   final IconData? icon;
 
@@ -69,17 +60,9 @@ class _InkButtonState extends ConsumerState<InkButton> {
   @override
   Widget build(BuildContext context) {
     final on = widget.onTap != null;
-    final face = !on
-        ? Hue.ink3
-        : widget.quiet
-        ? Hue.ink3
-        : Hue.paper;
-    final text = !on
-        ? Hue.mute
-        : widget.quiet
-        ? Hue.paper
-        : Hue.ink;
-    final gap = !on || _down ? 0.0 : 3.5;
+    final l = Look.of(context), color = widget.color ?? l.accent;
+    final face = !on || widget.quiet ? l.raised : color;
+    final text = !on ? l.mute : (widget.quiet ? l.text : Look.on(color));
     return Semantics(
       container: true,
       button: true,
@@ -97,16 +80,21 @@ class _InkButtonState extends ConsumerState<InkButton> {
                 widget.onTap!();
               }
             : null,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 4, bottom: 4),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 70),
-            constraints: const BoxConstraints(minHeight: 46),
+        child: AnimatedScale(
+          duration: const Duration(milliseconds: 90),
+          scale: _down && !MediaQuery.disableAnimationsOf(context) ? .97 : 1,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
             width: widget.wide ? double.infinity : null,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-            decoration: BoxDecoration(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+            foregroundDecoration: _down
+                ? ShapeDecoration(shape: l.shape(), color: Hue.ink.withValues(alpha: .12))
+                : null,
+            decoration: ShapeDecoration(
               color: face,
-              boxShadow: [if (on) BoxShadow(color: widget.color, offset: Offset(gap, gap))],
+              shape: l.shape(
+                side: l.stroke > 0 && on ? BorderSide(color: l.line, width: l.stroke) : BorderSide.none,
+              ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -132,12 +120,12 @@ class _InkButtonState extends ConsumerState<InkButton> {
   }
 }
 
-/// Press and hold. Ink fills the button; letting go cancels.
+/// Press and hold until the bar is full. Letting go cancels.
 class HoldButton extends ConsumerStatefulWidget {
-  const HoldButton(this.label, {super.key, required this.onDone, this.color = Hue.flare, this.ms = 850});
+  const HoldButton(this.label, {super.key, required this.onDone, this.color, this.ms = 850});
   final String label;
   final VoidCallback? onDone;
-  final Color color;
+  final Color? color;
   final int ms;
 
   @override
@@ -165,7 +153,8 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final on = widget.onDone != null;
+    final on = widget.onDone != null, l = Look.of(context);
+    final color = on ? widget.color ?? l.accent : l.line;
     return Semantics(
       container: true,
       button: true,
@@ -186,16 +175,16 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
           child: AnimatedBuilder(
             animation: _c,
             builder: (_, _) => CustomPaint(
-              painter: _HoldPainter(_c.value, on ? widget.color : Hue.line),
+              painter: _HoldPainter(_c.value, color, l.raised, l.shape()),
               child: Container(
                 width: double.infinity,
-                constraints: const BoxConstraints(minHeight: 54),
+                constraints: const BoxConstraints(minHeight: 58),
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 child: Text(
                   on && _c.value == 0 ? 'Hold: ${widget.label}' : widget.label,
                   textAlign: TextAlign.center,
-                  style: Type.strong(16, !on ? Hue.mute : (_c.value > .5 ? Hue.ink : Hue.paper)),
+                  style: Type.strong(16, !on ? l.mute : (_c.value > .5 ? Look.on(color) : l.text)),
                 ),
               ),
             ),
@@ -206,130 +195,116 @@ class _HoldButtonState extends ConsumerState<HoldButton> with SingleTickerProvid
   }
 }
 
+/// Fills from the left while the finger stays down.
 class _HoldPainter extends CustomPainter {
-  _HoldPainter(this.v, this.color);
+  _HoldPainter(this.v, this.color, this.back, this.shape);
   final double v;
-  final Color color;
+  final Color color, back;
+  final OutlinedBorder shape;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final box = Offset.zero & size;
-    canvas.drawRect(box, Paint()..color = Hue.ink3);
-    if (v > 0) {
-      canvas.save();
-      canvas.clipRect(box);
-      const cell = 9.0;
-      final p = Paint()..color = color;
-      for (var x = 0.0; x < size.width + cell; x += cell) {
-        final local = ((v * 1.35 - x / size.width) / .35).clamp(0.0, 1.0);
-        if (local <= 0) continue;
-        for (var y = 0.0, i = 0; y < size.height + cell; y += cell, i++) {
-          canvas.drawCircle(Offset(x + (i.isOdd ? cell / 2 : 0), y), local * cell * .78, p);
-        }
-      }
-      canvas.restore();
-    }
-    canvas.drawRect(
-      box.deflate(1),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
+    final box = Offset.zero & size, path = shape.getOuterPath(box);
+    canvas
+      ..save()
+      ..clipPath(path)
+      ..drawRect(box, Paint()..color = back)
+      ..drawRect(Rect.fromLTWH(0, 0, size.width * v, size.height), Paint()..color = color)
+      ..restore();
+    shape.copyWith(side: BorderSide(color: color, width: 2)).paint(canvas, box);
   }
 
   @override
-  bool shouldRepaint(_HoldPainter o) => o.v != v || o.color != color;
+  bool shouldRepaint(_HoldPainter o) => o.v != v || o.color != color || o.back != back;
 }
 
-/// A flat sheet of card. The accent is a printed edge.
+/// A panel in the shape of the app. An [accent] tints it.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
     this.accent,
     this.onTap,
-    this.color = Hue.ink2,
-    this.padding = const EdgeInsets.all(14),
+    this.color,
+    this.padding = const EdgeInsets.all(16),
     this.label,
   });
   final Widget child;
-  final Color? accent;
-  final Color color;
+  final Color? accent, color;
   final VoidCallback? onTap;
   final EdgeInsets padding;
   final String? label;
 
   @override
   Widget build(BuildContext context) {
-    final body = Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color,
-        border: accent == null ? null : Border(left: BorderSide(color: accent!, width: 4)),
-      ),
-      child: child,
+    final l = Look.of(context);
+    var fill = color ?? l.surface;
+    if (accent != null) fill = Color.alphaBlend(accent!.withValues(alpha: l.light ? .14 : .16), fill);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(l.slant > 0 ? 3 : l.radius * .8),
+      side: l.stroke > 0 ? BorderSide(color: l.line, width: l.stroke) : BorderSide.none,
     );
-    if (onTap == null) return body;
+    final body = Padding(padding: padding, child: child);
+    if (onTap == null) {
+      return Container(
+        width: double.infinity,
+        decoration: ShapeDecoration(color: fill, shape: shape),
+        child: body,
+      );
+    }
     return Semantics(
       container: true,
       button: true,
       label: label,
       child: Material(
-        type: MaterialType.transparency,
+        color: fill,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          splashColor: Hue.line,
-          highlightColor: Hue.line.withValues(alpha: .4),
-          child: body,
+          splashColor: l.line.withValues(alpha: .5),
+          highlightColor: l.line.withValues(alpha: .25),
+          child: SizedBox(width: double.infinity, child: body),
         ),
       ),
     );
   }
 }
 
-/// Small printed label.
+/// Small label.
 class Tag extends StatelessWidget {
-  const Tag(this.text, {super.key, this.color = Hue.mute, this.solid = false});
+  const Tag(this.text, {super.key, this.color, this.solid = false});
   final String text;
-  final Color color;
+  final Color? color;
   final bool solid;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-    decoration: BoxDecoration(
-      color: solid ? color : null,
-      border: Border.all(color: color, width: 1.2),
-    ),
-    child: Text(text, style: Type.state(11, solid ? Hue.ink : color)),
-  );
+  Widget build(BuildContext context) {
+    final l = Look.of(context), c = color ?? l.mute;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: solid ? c : c.withValues(alpha: .16),
+        borderRadius: BorderRadius.circular(l.radius.clamp(0, 9)),
+      ),
+      child: Text(text, style: Type.strong(12, solid ? Look.on(c) : (color == null ? l.text : c))),
+    );
+  }
 }
 
 /// Marks fiction.
 class SimTag extends StatelessWidget {
   const SimTag({super.key});
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Simulated',
-    excludeSemantics: true,
-    child: const Tag('SIM', color: Hue.dusk),
-  );
+  Widget build(BuildContext context) =>
+      Semantics(label: 'Simulated', excludeSemantics: true, child: const Tag('Simulated'));
 }
 
-/// A progress bar made of halftone dots that thin out past the value.
+/// A progress bar.
 class Meter extends StatelessWidget {
-  const Meter(
-    this.value, {
-    super.key,
-    this.color = Hue.flare,
-    this.height = 12,
-    this.label,
-    this.track = Hue.line,
-  });
+  const Meter(this.value, {super.key, this.color, this.height = 8, this.label, this.track});
   final double value;
-  final Color color, track;
+  final Color? color, track;
   final double height;
   final String? label;
 
@@ -341,8 +316,13 @@ class Meter extends StatelessWidget {
       tween: Tween(begin: 0, end: value.clamp(0.0, 1.0)),
       duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 500),
       curve: Curves.easeOutCubic,
-      builder: (_, v, _) =>
-          CustomPaint(size: Size(double.infinity, height), painter: _MeterPainter(v, color, track)),
+      builder: (context, v, _) {
+        final l = Look.of(context);
+        return CustomPaint(
+          size: Size(double.infinity, height),
+          painter: _MeterPainter(v, color ?? l.accent, track ?? (l.light ? l.line : l.raised)),
+        );
+      },
     ),
   );
 }
@@ -354,28 +334,14 @@ class _MeterPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rows = math.max(1, (size.height / 5).round());
-    final cell = size.height / rows;
-    final cols = (size.width / cell).floor();
-    final on = Paint()..color = color, off = Paint()..color = track;
-    final edge = v * size.width;
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    if (v > 0) canvas.drawRect(Rect.fromLTWH(0, 0, math.max(0, edge - cell * 3), size.height), on);
-    for (var x = 0; x <= cols; x++) {
-      final px = (x + .5) * cell;
-      if (px < edge - cell * 4.5) continue;
-      final fill = v <= 0 ? 0.0 : ((edge - px) / (cell * 5) + .5).clamp(0.0, 1.0);
-      for (var y = 0; y < rows; y++) {
-        final c = Offset(px + (y.isOdd ? cell / 2 : 0), (y + .5) * cell);
-        if (fill < .12) {
-          canvas.drawCircle(c, cell * .17, off);
-        } else {
-          canvas.drawCircle(c, cell * .74 * fill, on);
-        }
-      }
-    }
-    canvas.restore();
+    final r = Radius.circular(size.height / 2);
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, r), Paint()..color = track);
+    if (v <= 0) return;
+    final to = math.max(size.height, v * size.width);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(0, 0, to, size.height), r),
+      Paint()..color = color,
+    );
   }
 
   @override
@@ -383,7 +349,7 @@ class _MeterPainter extends CustomPainter {
 }
 
 class Heading extends StatelessWidget {
-  const Heading(this.text, {super.key, this.trailing, this.top = 22});
+  const Heading(this.text, {super.key, this.trailing, this.top = 28});
   final String text;
   final Widget? trailing;
   final double top;
@@ -394,7 +360,7 @@ class Heading extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Semantics(header: true, child: Text(text, style: Type.display(19))),
+          child: Semantics(header: true, child: Text(text, style: Look.of(context).title(21))),
         ),
         ?trailing,
       ],
@@ -416,9 +382,9 @@ class Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(title, textAlign: TextAlign.center, style: Type.display(22)),
+          Text(title, textAlign: TextAlign.center, style: Look.of(context).title(24)),
           const SizedBox(height: 8),
-          Text(body, textAlign: TextAlign.center, style: Type.body(15, Hue.mute)),
+          Text(body, textAlign: TextAlign.center, style: Look.of(context).body(15, Look.of(context).mute)),
           if (action != null) ...[const SizedBox(height: 18), InkButton(action!, onTap: onAction)],
         ],
       ),
@@ -426,12 +392,12 @@ class Empty extends StatelessWidget {
   );
 }
 
-/// The frame inside every app: masthead, optional tabs, content.
+/// A page with a title, for the parts of an app that are lists or forms. Front
+/// pages draw their own.
 class AppPage extends StatelessWidget {
   const AppPage({
     super.key,
     required this.title,
-    required this.color,
     this.sim = false,
     this.actions = const [],
     this.tabs = const [],
@@ -439,10 +405,13 @@ class AppPage extends StatelessWidget {
     this.onTab,
     required this.child,
     this.compact = false,
+    this.backdrop,
   });
   final String title;
-  final Color color;
   final bool sim, compact;
+
+  /// Lies behind the whole page.
+  final Widget? backdrop;
   final List<Widget> actions;
   final List<String> tabs;
   final int tab;
@@ -450,22 +419,22 @@ class AppPage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Hue.ink,
-    child: Column(
+  Widget build(BuildContext context) {
+    final page = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(16, compact ? 8 : 14, 10, compact ? 6 : 10),
+          padding: EdgeInsets.fromLTRB(20, compact ? 16 : 18, 12, compact ? 10 : 12),
           child: Row(
             children: [
               Expanded(
-                child: Row(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 10,
+                  runSpacing: 4,
                   children: [
-                    Flexible(
-                      child: Misprint(title, size: compact ? 22 : 32, a: color, lines: 1),
-                    ),
-                    if (sim) const Padding(padding: EdgeInsets.only(left: 12), child: SimTag()),
+                    Semantics(header: true, child: PageTitle(title, size: compact ? 24 : 34, lines: 1)),
+                    if (sim) const SimTag(),
                   ],
                 ),
               ),
@@ -473,29 +442,63 @@ class AppPage extends StatelessWidget {
             ],
           ),
         ),
-        if (tabs.isNotEmpty) InkTabs(tabs, value: tab, onChanged: onTab!, color: color),
+        if (tabs.isNotEmpty) InkTabs(tabs, value: tab, onChanged: onTab!),
         Expanded(child: child),
       ],
-    ),
-  );
+    );
+    return ColoredBox(
+      color: Look.of(context).ground,
+      child: backdrop == null ? page : Stack(fit: StackFit.expand, children: [backdrop!, page]),
+    );
+  }
 }
 
+/// The parts of an app, in the style of its [Look].
 class InkTabs extends ConsumerWidget {
-  const InkTabs(this.tabs, {super.key, required this.value, required this.onChanged, this.color = Hue.flare});
+  const InkTabs(this.tabs, {super.key, required this.value, required this.onChanged});
   final List<String> tabs;
   final int value;
   final ValueChanged<int> onChanged;
-  final Color color;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Container(
-    height: 44,
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Hue.line, width: 1.5)),
-    ),
-    child: SingleChildScrollView(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context), still = MediaQuery.disableAnimationsOf(context);
+    final time = still ? Duration.zero : const Duration(milliseconds: 180);
+    Widget face(String t, bool on) => switch (l.tabs) {
+      TabStyle.pill => AnimatedContainer(
+        duration: time,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        margin: const EdgeInsets.only(right: 6),
+        decoration: BoxDecoration(
+          color: on ? (l.light ? l.text : l.accent) : (l.light ? l.surface : l.raised),
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Text(
+          t,
+          style: Type.strong(14.5, on ? Look.on(l.light ? l.text : l.accent) : l.text).copyWith(height: 1.15),
+        ),
+      ),
+      TabStyle.words => Padding(
+        padding: const EdgeInsets.only(right: 18),
+        child: AnimatedDefaultTextStyle(
+          duration: time,
+          style: l.title(26, on ? l.text : l.mute.withValues(alpha: .72)),
+          child: Text(t),
+        ),
+      ),
+      TabStyle.line => AnimatedContainer(
+        duration: time,
+        margin: const EdgeInsets.only(right: 22),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: on ? l.accent : Colors.transparent, width: 3)),
+        ),
+        child: Text(t, style: Type.strong(15, on ? l.text : l.mute)),
+      ),
+    };
+    return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.fromLTRB(20, 0, 8, 10),
       child: Row(
         children: [
           for (final (i, t) in tabs.indexed)
@@ -510,35 +513,36 @@ class InkTabs extends ConsumerWidget {
                   ref.tick();
                   onChanged(i);
                 },
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  color: i == value ? color : Colors.transparent,
-                  child: Text(t, style: Type.strong(14.5, i == value ? Hue.ink : Hue.mute)),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Center(widthFactor: 1, child: face(t, i == value)),
                 ),
               ),
             ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-/// Round-free icon button with a proper touch size and a name.
+/// Icon button with a proper touch size and a name.
 class IconTap extends ConsumerWidget {
   const IconTap(
     this.icon,
     this.name, {
     super.key,
     required this.onTap,
-    this.color = Hue.paper,
+    this.color,
     this.size = 24,
+    this.fill,
   });
   final IconData icon;
   final String name;
   final VoidCallback? onTap;
-  final Color color;
+  final Color? color;
+
+  /// Puts the icon on a round plate.
+  final Color? fill;
   final double size;
 
   @override
@@ -558,17 +562,26 @@ class IconTap extends ConsumerWidget {
       child: SizedBox(
         width: math.max(46, size + 16),
         height: math.max(46, size + 16),
-        child: Icon(icon, size: size, color: onTap == null ? Hue.line : color),
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+          child: Icon(
+            icon,
+            size: size,
+            color: onTap == null
+                ? Look.of(context).line
+                : color ?? (fill == null ? Look.of(context).text : Look.on(fill!)),
+          ),
+        ),
       ),
     ),
   );
 }
 
-/// Label on the left, value in pixel type on the right.
+/// Label on the left, value on the right.
 class Fact extends StatelessWidget {
-  const Fact(this.label, this.value, {super.key, this.color = Hue.paper});
+  const Fact(this.label, this.value, {super.key, this.color});
   final String label, value;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -576,11 +589,11 @@ class Fact extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(flex: 4, child: Text(label, style: Type.body(14.5, Hue.mute))),
+        Expanded(flex: 4, child: Text(label, style: Look.of(context).small(14.5))),
         const SizedBox(width: 12),
         Expanded(
           flex: 5,
-          child: Text(value, textAlign: TextAlign.right, style: Type.state(13, color)),
+          child: Text(value, textAlign: TextAlign.right, style: Look.of(context).strong(14.5, color)),
         ),
       ],
     ),
@@ -596,6 +609,7 @@ class InkSwitch extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context), go = l.accent;
     final flip = onChanged == null
         ? null
         : () {
@@ -622,20 +636,34 @@ class InkSwitch extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(label, style: Type.body(16)),
-                      if (about != null) Text(about!, style: Type.body(13, Hue.mute)),
+                      Text(label, style: l.body(16)),
+                      if (about != null) Text(about!, style: l.small(13)),
                     ],
                   ),
                 ),
                 const SizedBox(width: 14),
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 140),
-                  width: 50,
-                  height: 27,
+                  width: 52,
+                  height: 31,
                   padding: const EdgeInsets.all(3),
-                  color: value ? Hue.tide : Hue.line,
+                  decoration: BoxDecoration(
+                    color: value ? go : (l.light ? const Color(0xFFB9C3CA) : l.line),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                  child: Container(width: 21, height: 21, color: value ? Hue.ink : Hue.mute),
+                  child: Container(
+                    width: 25,
+                    height: 25,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: value
+                          ? Look.on(go) == Hue.ink && l.light
+                                ? const Color(0xFFFFFFFF)
+                                : Look.on(go)
+                          : const Color(0xFFFFFFFF),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -646,71 +674,87 @@ class InkSwitch extends ConsumerWidget {
   }
 }
 
-InputDecoration inkField(String hint, {Widget? suffix}) => InputDecoration(
-  hintText: hint,
-  hintStyle: Type.body(16, Hue.mute),
-  filled: true,
-  fillColor: Hue.ink3,
-  counterStyle: Type.state(11, Hue.mute),
-  suffixIcon: suffix,
-  border: const OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: BorderSide.none),
-  focusedBorder: const OutlineInputBorder(
-    borderRadius: BorderRadius.zero,
-    borderSide: BorderSide(color: Hue.flare, width: 2),
-  ),
-);
-
-/// A panel from the bottom.
-Future<T?> showInkSheet<T>(
-  BuildContext context,
-  Widget Function(BuildContext) child, {
-  Color color = Hue.flare,
-}) => showModalBottomSheet<T>(
-  context: context,
-  isScrollControlled: true,
-  useSafeArea: true,
-  backgroundColor: Hue.ink2,
-  barrierColor: Hue.ink.withValues(alpha: .72),
-  shape: const RoundedRectangleBorder(),
-  builder: (c) => Container(
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: color, width: 5)),
+InputDecoration inkField(BuildContext context, String hint, {Widget? suffix, Widget? prefix}) {
+  final l = Look.of(context);
+  final round = BorderRadius.circular(l.radius.clamp(0, 24));
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: l.body(16, l.mute),
+    filled: true,
+    fillColor: l.light ? l.surface : l.raised,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    counterStyle: l.small(12),
+    suffixIcon: suffix,
+    prefixIcon: prefix,
+    border: OutlineInputBorder(borderRadius: round, borderSide: BorderSide.none),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: round,
+      borderSide: l.light ? BorderSide(color: l.line, width: l.stroke > 0 ? l.stroke : 1) : BorderSide.none,
     ),
-    padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + MediaQuery.viewInsetsOf(c).bottom),
-    child: SafeArea(top: false, child: SingleChildScrollView(child: child(c))),
-  ),
-);
+    focusedBorder: OutlineInputBorder(
+      borderRadius: round,
+      borderSide: BorderSide(color: l.accent, width: 2),
+    ),
+  );
+}
+
+/// A panel from the bottom, in the look of the app that opened it.
+Future<T?> showInkSheet<T>(BuildContext context, Widget Function(BuildContext) child, {Look? look}) {
+  final l = look ?? Look.of(context);
+  final round = BorderRadius.vertical(top: Radius.circular(l.radius.clamp(0, 24)));
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: l.ground,
+    barrierColor: Hue.ink.withValues(alpha: .6),
+    shape: RoundedRectangleBorder(
+      borderRadius: round,
+      side: l.stroke > 0 ? BorderSide(color: l.line, width: l.stroke) : BorderSide.none,
+    ),
+    builder: (c) => Themed(
+      look: l,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 10, 20, 18 + MediaQuery.viewInsetsOf(c).bottom),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 38,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(color: l.line, borderRadius: BorderRadius.circular(2)),
+              ),
+              Flexible(
+                child: SingleChildScrollView(child: Builder(builder: child)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
 
 /// Asks before anything that cannot be undone.
-Future<bool> confirm(
-  BuildContext context,
-  String title,
-  String body,
-  String action, {
-  Color color = Hue.alert,
-}) async =>
+Future<bool> confirm(BuildContext context, String title, String body, String action, {Color? color}) async =>
     await showInkSheet<bool>(
       context,
       (c) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(title, style: Type.display(24)),
-          const SizedBox(height: 8),
-          Text(body, style: Type.body(15, Hue.mute)),
-          const SizedBox(height: 20),
-          HoldButton(action, color: color, onDone: () => Navigator.pop(c, true)),
+          Text(title, style: Look.of(c).title(27)),
           const SizedBox(height: 10),
-          InkButton(
-            'Keep it as it is',
-            quiet: true,
-            color: Hue.line,
-            wide: true,
-            onTap: () => Navigator.pop(c, false),
-          ),
+          Text(body, style: Look.of(c).body(15.5, Look.of(c).mute)),
+          const SizedBox(height: 20),
+          HoldButton(action, color: color ?? Hue.badge, onDone: () => Navigator.pop(c, true)),
+          const SizedBox(height: 10),
+          InkButton('Keep it as it is', quiet: true, wide: true, onTap: () => Navigator.pop(c, false)),
         ],
       ),
-      color: color,
     ) ??
     false;
 
@@ -718,10 +762,11 @@ OverlayEntry? _toast;
 Timer? _toastTimer;
 
 /// A short line at the bottom. Null does nothing, so results can go straight in.
-void say(BuildContext context, String? text, {Color color = Hue.brass}) {
+void say(BuildContext context, String? text) {
   if (text == null || !context.mounted) return;
   _toastTimer?.cancel();
   _toast?.remove();
+  final light = Look.of(context).light;
   final entry = OverlayEntry(
     builder: (c) => Positioned(
       left: 16,
@@ -733,11 +778,15 @@ void say(BuildContext context, String? text, {Color color = Hue.brass}) {
             liveRegion: true,
             child: Container(
               decoration: BoxDecoration(
-                color: Hue.paper,
-                boxShadow: [BoxShadow(color: color, offset: const Offset(4, 4))],
+                color: light ? Hue.ink : Hue.paper,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 18, offset: Offset(0, 6))],
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-              child: DefaultTextStyle(style: Type.strong(14.5, Hue.ink), child: Text(text)),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              child: DefaultTextStyle(
+                style: Type.strong(14.5, light ? Hue.paper : Hue.ink),
+                child: Text(text),
+              ),
             ),
           ),
         ),
@@ -765,6 +814,15 @@ String ago(DateTime t, DateTime now) {
   return '${d.inDays}d';
 }
 
+/// "just now", "5 min ago".
+String agoText(DateTime t, DateTime now) {
+  final d = now.difference(t);
+  if (d.inSeconds < 60) return 'just now';
+  if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+  if (d.inHours < 24) return '${d.inHours} h ago';
+  return '${d.inDays} day${d.inDays == 1 ? '' : 's'} ago';
+}
+
 String clockText(DateTime t, {required bool h24}) {
   final m = t.minute.toString().padLeft(2, '0');
   if (h24) return '${t.hour.toString().padLeft(2, '0')}:$m';
@@ -779,116 +837,7 @@ const months = [
 
 String dayText(DateTime t) => '${months[t.month - 1]} ${t.day}, ${t.year}';
 
+String distanceText(double m) =>
+    m < 1000 ? '${(m / 10).round() * 10} m' : '${(m / 1000).toStringAsFixed(1)} km';
+
 String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-
-/// The row of print filters under a picture.
-class LensStrip extends StatefulWidget {
-  const LensStrip({super.key, required this.value, required this.onPick, this.busy = false});
-  final Lens value;
-  final ValueChanged<Lens> onPick;
-  final bool busy;
-  @override
-  State<LensStrip> createState() => _LensStripState();
-}
-
-class _LensStripState extends State<LensStrip> {
-  final _chosen = GlobalKey();
-
-  @override
-  void initState() {
-    super.initState();
-    _show(Duration.zero);
-  }
-
-  @override
-  void didUpdateWidget(LensStrip old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value) _show(const Duration(milliseconds: 220));
-  }
-
-  /// Brings the chosen filter into view.
-  void _show(Duration time) => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final c = _chosen.currentContext;
-    if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: time, curve: Curves.easeOutCubic);
-  });
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    padding: const EdgeInsets.fromLTRB(12, 9, 6, 8),
-    child: Row(
-      children: [
-        for (final l in Lens.values)
-          Semantics(
-            key: l == widget.value ? _chosen : null,
-            button: true,
-            selected: l == widget.value,
-            child: GestureDetector(
-              onTap: () => widget.onPick(l),
-              child: Container(
-                height: 44,
-                margin: const EdgeInsets.only(right: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                color: l == widget.value ? (widget.busy ? Hue.mute : Hue.paper) : Hue.ink3,
-                child: Text(l.label, style: Type.strong(14, l == widget.value ? Hue.ink : Hue.mute)),
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-/// A person: their initial on dotted ink.
-class Avatar extends StatelessWidget {
-  const Avatar(this.name, this.color, {super.key, this.size = 48});
-  final String name;
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: CustomPaint(
-        painter: _AvatarPainter(color, name.hashCode & 0xffff),
-        child: Center(
-          child: Text(
-            name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-            textScaler: TextScaler.noScaling,
-            style: Type.display(size * .52, Hue.ink),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _AvatarPainter extends CustomPainter {
-  _AvatarPainter(this.color, this.seed);
-  final Color color;
-  final int seed;
-
-  @override
-  void paint(Canvas c, Size s) {
-    c.drawRect(Offset.zero & s, Paint()..color = color);
-    final p = Paint()..color = Hue.ink.withValues(alpha: .3),
-        cell = s.width / 9,
-        a = seed % 360 * math.pi / 180;
-    c.clipRect(Offset.zero & s);
-    for (var y = 0; y < 10; y++) {
-      for (var x = 0; x < 10; x++) {
-        final d = (x / 9 - .5) * math.cos(a) + (y / 9 - .5) * math.sin(a) + .35;
-        c.drawCircle(
-          Offset((x + (y.isOdd ? .5 : 0)) * cell, y * cell),
-          (d.clamp(0, 1) * cell * .55).toDouble(),
-          p,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_AvatarPainter o) => o.color != color || o.seed != seed;
-}

@@ -1,5 +1,7 @@
 # Architecture and development plan
 
+> The plan as approved. App names have changed since: see "Names, ids and pages" in [ARCHITECTURE.md](../ARCHITECTURE.md).
+
 Draft 3 for review, 23 December 2026. Now **iPhone first, with a dedicated Android launcher later**. Evidence is in [PHONE_RESEARCH.md](PHONE_RESEARCH.md), [FRAMEWORK_EVALUATION.md](FRAMEWORK_EVALUATION.md) and, for the Android stage, [DEVICE_COMPATIBILITY.md](DEVICE_COMPATIBILITY.md). **Nothing here is built, and nothing starts until section 15 is agreed.**
 
 "Halftone" is a working codename, and so are the app names. A real name needs a trademark search. Items marked † are general platform knowledge I haven't confirmed in documentation.

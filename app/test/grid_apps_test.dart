@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/breaker/puzzle.dart';
-import 'package:halftone/core/content/catalogue.dart';
+import 'package:halftone/apps/ops/puzzle.dart';
 import 'package:halftone/core/content/entities.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:halftone/design/widgets.dart';
@@ -24,8 +23,8 @@ void main() {
     await p.shot('ops_job');
     await p.open('/app/ops');
     await p.shot('ops');
-    await p.open('/app/trace/kiosk12');
-    await p.shot('trace_new');
+    await p.open('/app/ops/targets/kiosk12');
+    await p.shot('targets_new');
     await p.tap('Scan');
     expect(p.world.scanned, contains('kiosk12'));
     await p.tap('Link node');
@@ -34,9 +33,9 @@ void main() {
       await p.game.trace(entityById[id]!, 'scan');
     }
     await p.settle(3000);
-    await p.shot('trace');
-    await p.open('/app/swarm');
-    await p.shot('swarm');
+    await p.shot('targets');
+    await p.open('/app/research/botnet');
+    await p.shot('botnet');
     await p.open('/app/research/sw_root');
     await p.shot('research_pick');
     await p.hold(find.byType(HoldButton));
@@ -47,12 +46,11 @@ void main() {
 
   testWidgets('a circuit can be played to the end', (t) async {
     final p = await Phone.start(t);
-    await p.game.install(appById['breaker']!);
-    await p.open('/app/breaker');
-    await p.shot('breaker');
+    await p.open('/app/ops/circuits');
+    await p.shot('circuits');
     await p.tap('1');
     final model = Puzzle(1);
-    await p.shot('breaker_play');
+    await p.shot('circuits_play');
     for (var i = 0; i < model.tiles.length; i++) {
       while (model.tiles[i] != model.solution[i]) {
         model.turn(i);
@@ -63,6 +61,6 @@ void main() {
     }
     await p.settle();
     expect(p.world.breakerStars[1], isNotNull);
-    await p.shot('breaker_won');
+    await p.shot('circuits_won');
   });
 }

@@ -111,22 +111,24 @@ const lessons = <Lesson>[
 final lessonById = {for (final l in lessons) l.id: l};
 
 class Article {
-  const Article(this.id, this.title, this.body, [this.app]);
+  const Article(this.id, this.title, this.body, [this.app, this.page]);
   final String id, title, body;
-  final String? app;
+
+  /// The app it is about, and the page of that app.
+  final String? app, page;
 }
 
 const articles = <Article>[
   Article(
     'start',
     'Your first ten minutes',
-    'Open Crew and answer Pica. Then open Ops: the first job is already tracked. Each step has a Go button that takes you to the right app. Finishing it pays research points, so open Research next.',
+    'Open Contacts and answer Pica. Then open Operations: the first job is already tracked. Each step has a Go button that takes you to the right place. Finishing it pays research points, so open Research next.',
     'crew',
   ),
   Article(
     'sim',
-    'What SIM means',
-    'Anything marked SIM is fiction. The city network, the vehicles, the followers and the money exist only on this phone. Anything without the tag uses your real camera, position, sensors or files.',
+    'What Simulated means',
+    'Anything marked Simulated is fiction. The city network, the botnet, the vehicles, the passengers, the followers and the money exist only on this phone. Anything without the tag uses your real camera, position, sensors, contacts or files.',
   ),
   Article(
     'signal',
@@ -135,46 +137,75 @@ const articles = <Article>[
     'research',
   ),
   Article(
-    'swarm',
-    'Cycles and heat',
-    'Every action in Trace costs cycles. They come back over time, faster with more linked nodes. Heat is how loud you have been. Above 80 everything costs double. Leave it alone and it cools.',
-    'swarm',
+    'trace',
+    'Using targets',
+    'Open Targets in Operations, or tap a target on the map. Scan it first: that reveals its profile and the other actions. Some need research, some need a higher level. Every target is invented.',
+    'ops',
+    'targets',
   ),
   Article(
-    'trace',
-    'Using Trace',
-    'Choose a node on the diagram and scan it first. That reveals its profile and the other actions. Some need research, some need a higher level.',
-    'trace',
+    'swarm',
+    'The botnet, cycles and heat',
+    'Machines you link on the targets page join a simulated botnet, which you find in Research. Every action costs cycles from it. They come back over time, faster with more linked nodes. Heat is how loud you have been. Above 80 everything costs double. Leave it alone and it cools.',
+    'research',
+    'botnet',
+  ),
+  Article(
+    'circuits',
+    'Closing circuits',
+    'Open Circuits in Operations. Tap tiles to turn them until current reaches every lamp. Research in the Circuits branch gives you more time and hints.',
+    'ops',
+    'circuits',
   ),
   Article(
     'travel',
     'Moving around the city',
-    'Atlas can use your real position or a simulated one. In simulated mode, choose a place and press Travel. Faster vehicles get there sooner. Real visits count too, if you are really there.',
+    'Maps can use your real position or a simulated one. In simulated mode, choose a place and press Travel. Faster vehicles get there sooner. Real visits count too, if you are really there.',
     'atlas',
   ),
   Article(
     'wheels',
     'Having a vehicle delivered',
-    'Buy a vehicle in Wheels, choose a drop point and confirm. It drives there on the map, and you get an alert when it arrives, even if the app is closed.',
+    'Buy a vehicle in Car Delivery, choose a delivery point and confirm. It drives there on the map, and you get an alert when it arrives, even if the app is closed.',
     'wheels',
+  ),
+  Article(
+    'driver',
+    'Driving passengers',
+    'Driver offers rides across the city. Read what the passenger wants, then set your pace. Slow down on busy streets: hard braking costs stars. Good ratings bring tips and followers. If you ride a two-wheeler, a loan car is included.',
+    'driver',
   ),
   Article(
     'cam',
     'Filters and challenges',
-    'Choose a filter before or after you take a photo. Scout lists the photo challenges and marks them off by itself.',
+    'Choose a filter before or after you take a photo. Photo Scout lists the photo challenges and marks them off by itself.',
     'cam',
+  ),
+  Article(
+    'feed',
+    'Posting pictures',
+    'The Feed tab in Photo Scout is a fictional city feed. Post a photo from Gallery or write something, and invented people react. Nothing is ever sent anywhere.',
+    'scout',
+    'feed',
+  ),
+  Article(
+    'contacts',
+    'Keeping contacts',
+    'Contacts holds the people you add and the fictional crew. Your own contacts are stored on this phone only. Calling, texting and writing hand over to your phone\'s own apps.',
+    'crew',
   ),
   Article(
     'music',
     'Adding your own music',
-    'In Deck, open Library and press Import. Files are copied into the app, so they keep playing if the original goes away.',
+    'In Music, press the add button at the top right. Files are copied into the app, so they keep playing if the original goes away.',
     'deck',
   ),
   Article(
     'song',
     'Naming a song',
-    'Earshot recognises Overcast tracks by itself, with no connection. For everything else, add your own AudD key in Earshot\'s settings.',
-    'earshot',
+    'Song Finder is at the top of Music. It recognises Overcast tracks by itself, with no connection. For everything else, add your own AudD key at the bottom of its page.',
+    'deck',
+    'find',
   ),
   Article(
     'home',
@@ -182,9 +213,17 @@ const articles = <Article>[
     'Hold an app to pick it up, then drop it where you want it. Swipe up anywhere on the home screen for all apps and search. Swipe down for alerts.',
   ),
   Article(
+    'lights',
+    'Controlling your lights',
+    'Home control in Settings switches the lights of your own Home Assistant server. Until you connect one, it shows a demo flat.',
+    'settings',
+    'home',
+  ),
+  Article(
     'backup',
     'Backing up',
-    'Settings can save everything you have done to one file, and restore it. Do this before you delete the app. Service keys are never included.',
+    'Settings can save everything you have done to one file, and restore it. Do this before you delete the app. The file holds your contacts too, so keep it somewhere private. Service keys are never included.',
     'settings',
+    'storage',
   ),
 ];

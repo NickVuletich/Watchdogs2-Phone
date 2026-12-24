@@ -1,7 +1,7 @@
 name: halftone
 description: "An original phone-within-a-phone: real tools and a simulated city, in one place."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.4
@@ -51,9 +51,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   shaders:
-    - shaders/poster.frag
     - shaders/lens.frag
   assets:
+    - assets/backgrounds/
+    - assets/icons/
+    - assets/art/cars/
+    - assets/art/people/
+    - assets/art/places/
+    - assets/art/jobs/
+    - assets/art/covers/
+    - assets/art/guide/
+    - assets/art/screens/
     - assets/map/sf.pmtiles
     - assets/map/roads.bin
     - assets/map/glyphs/NotoSans/

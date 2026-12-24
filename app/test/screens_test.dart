@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/scope/scope.dart';
+import 'package:halftone/apps/settings/sensors.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,13 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import 'phone.dart';
 
 const _routes = [
-  '/', '/app/ops', '/app/ops/op_wake', '/app/atlas', '/app/atlas?place=ferry', '/app/research',
-  '/app/trace', '/app/swarm', '/app/crew', '/app/crew/pica', '/app/chorus', '/app/chorus/new',
-  '/app/chorus/moth', '/app/cam', '/app/roll', '/app/wheels', '/app/wheels/gnat', '/app/scout',
-  '/app/breaker', '/app/deck', '/app/deck/now', '/app/earshot', '/app/scope', '/app/mirror',
-  '/app/relay', '/app/records', '/app/guide', '/app/guide/heat', '/app/guide/start', '/app/depot',
-  '/app/depot/deck', '/app/settings', '/app/settings/you', '/app/settings/look', '/app/settings/alerts',
-  '/app/settings/privacy', '/app/settings/storage', '/app/settings/about', '/app/settings/reset', //
+  '/', '/app/ops', '/app/ops/op_wake', '/app/ops/targets', '/app/ops/circuits', '/app/ops/awards',
+  '/app/atlas', '/app/atlas?place=ferry', '/app/atlas?place=sim_tower', '/app/research',
+  '/app/research/sw_root', '/app/research/botnet', '/app/crew', '/app/crew/pica', '/app/crew/new',
+  '/app/crew/a1', '/app/crew/a1/edit', '/app/scout', '/app/scout/feed', '/app/scout/feed/new',
+  '/app/scout/feed/moth', '/app/cam', '/app/roll', '/app/wheels', '/app/wheels/gnat', '/app/driver',
+  '/app/driver/history', '/app/deck', '/app/deck/now', '/app/deck/find', '/app/guide',
+  '/app/guide/heat', '/app/guide/start', '/app/depot', '/app/depot/deck', '/app/settings',
+  '/app/settings/you', '/app/settings/look', '/app/settings/alerts', '/app/settings/privacy',
+  '/app/settings/check', '/app/settings/sensors', '/app/settings/home', '/app/settings/storage',
+  '/app/settings/about', '/app/settings/reset', //
 ];
 
 /// Every screen on a small phone with large text, on a tablet, and at the
@@ -30,6 +33,16 @@ void main() {
       final p = await Phone.start(
         t,
         size: size,
+        docs: {
+          'contacts': {
+            'a1': {
+              'name': 'Alexandrina Featherstonehaugh',
+              'phone': '+1 415 555 0100',
+              'email': 'alexandrina.featherstonehaugh@example.com',
+              'note': 'Knows every shortcut south of Market Street',
+            },
+          },
+        },
         more: [
           accelProvider.overrideWith((_) => Stream.value((x: .3, y: -.2, z: 9.7))),
           spinProvider.overrideWith((_) => Stream.value((x: .1, y: .4, z: 0))),
@@ -52,7 +65,16 @@ void main() {
         at = r;
         await p.open(r);
         if (size.width < 400 &&
-            ['/', '/app/deck/now', '/app/ops', '/app/atlas', '/app/cam', '/app/records'].contains(r)) {
+            [
+              '/',
+              '/app/deck/now',
+              '/app/ops',
+              '/app/atlas',
+              '/app/cam',
+              '/app/ops/awards',
+              '/app/driver',
+              '/app/crew',
+            ].contains(r)) {
           await p.shot('small_${r.split('/').last}');
         }
       }

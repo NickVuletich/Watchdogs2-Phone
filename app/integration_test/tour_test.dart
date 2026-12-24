@@ -84,16 +84,16 @@ void main() {
     await c.read(playerProvider.notifier).pause();
 
     for (final (i, r) in [
-      '/app/ops', '/app/trace', '/app/swarm', '/app/research', '/app/crew', '/app/chorus',
-      '/app/breaker', '/app/scope', '/app/mirror', '/app/relay', '/app/records', '/app/depot',
-      '/app/settings', '/app/cam', //
+      '/app/ops', '/app/ops/targets', '/app/research/botnet', '/app/research', '/app/crew',
+      '/app/scout/feed', '/app/ops/circuits', '/app/settings/sensors', '/app/settings/check',
+      '/app/settings/home', '/app/ops/awards', '/app/depot', '/app/settings', '/app/driver', '/app/cam', //
     ].indexed) {
       await open(r, '${i + 10}_${r.split('/').last}');
     }
     await open('/', '30_home', 2000);
     debugPrint('SIZE ${c.read(worldProvider).count('moduleInstalled')}');
 
-    // How long frames take while the wallpaper moves.
+    // How long frames take while apps open and close.
     final times = <ui.FrameTiming>[];
     void keep(List<ui.FrameTiming> l) => times.addAll(l);
     WidgetsBinding.instance.addTimingsCallback(keep);

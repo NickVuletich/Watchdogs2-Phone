@@ -52,13 +52,17 @@ void main() {
   });
 
   test('simulated apps cannot reach a network, a socket or a scanner', () {
+    // Targets and circuits live in ops, the botnet in research, the feed in scout.
     final sim = {
       for (final a in catalogue)
         if (a.reality == Reality.simulated) a.id,
+      'ops',
+      'scout',
+      'crew',
     };
-    expect(sim, containsAll(['trace', 'swarm', 'breaker', 'chorus', 'crew', 'wheels']));
+    expect(sim, {'ops', 'research', 'wheels', 'driver', 'scout', 'crew'});
     const never = [
-      'net.dart',
+      'services/net.dart',
       'secrets.dart',
       'package:http',
       'package:dio',
@@ -96,6 +100,7 @@ void main() {
       final parts = Uri.parse(route).pathSegments;
       expect(parts.first, 'app', reason: from);
       expect(appById, contains(parts[1]), reason: '$from: $route');
+      expect(movedLink(Uri.parse(route)), isNull, reason: '$from: $route');
     }
 
     for (final o in operations) {

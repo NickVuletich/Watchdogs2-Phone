@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:halftone/apps/earshot/fingerprint.dart';
+import 'package:halftone/apps/deck/fingerprint.dart';
 
 /// dart run bin/make_fingerprints.dart (folder with wav files) assets/music/ears.bin
 void main(List<String> args) {

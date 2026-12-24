@@ -58,7 +58,7 @@ extension GameActions on Game {
     final w = _w, t = now;
     if (action != 'scan' && !w.scanned.contains(e.id)) return 'Scan it first';
     if (action == 'scan' && w.scanned.contains(e.id)) return 'Already scanned';
-    if (action == 'link' && w.nodes.containsKey(e.id)) return 'Already in your swarm';
+    if (action == 'link' && w.nodes.containsKey(e.id)) return 'Already in your botnet';
     if (w.level < e.level) return 'Needs level ${e.level}';
     if (!w.mods.actions.contains(action)) {
       final a = abilities.firstWhere((a) => a.action == action);
@@ -71,7 +71,7 @@ extension GameActions on Game {
       }
     }
     final cost = w.costOf(e, action, t);
-    if (cost > w.cycleCap) return 'Needs $cost cycles. Your swarm holds ${w.cycleCap.floor()}';
+    if (cost > w.cycleCap) return 'Needs $cost cycles. Your botnet holds ${w.cycleCap.floor()}';
     if (w.cycles(t) < cost) {
       final wait = ((cost - w.cycles(t)) / w.cycleRegen * 60).ceil();
       return 'Needs $cost cycles. Ready in ${wait < 60 ? '$wait s' : '${(wait / 60).ceil()} min'}';

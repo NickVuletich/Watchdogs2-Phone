@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/content/catalogue.dart';
 import '../core/content/vehicles.dart';
 import '../core/model/events.dart';
 import '../core/services/game.dart';
 import '../core/services/prefs.dart';
 import '../design/icons.dart';
+import '../design/look.dart';
+import '../design/pictures.dart';
 import '../design/tokens.dart';
 import '../design/widgets.dart';
 
@@ -68,24 +69,23 @@ class _CentreState extends ConsumerState<_Centre> {
           if ((e.primaryVelocity ?? 0) < -250) Navigator.pop(context);
         },
         child: Material(
-          color: Hue.ink2,
+          color: Hue.ink,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
           child: Container(
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Hue.flare, width: 5)),
-            ),
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * .82),
-            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 12),
+            padding: EdgeInsets.fromLTRB(16, MediaQuery.paddingOf(context).top + 10, 16, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    const Expanded(child: Misprint('Alerts', size: 30)),
+                    const Expanded(child: PageTitle('Alerts', size: 34)),
                     if (notices.isNotEmpty)
                       TextButton(
                         onPressed: () => _game.perform(const Draft(Ev.noticeCleared)),
-                        child: Text('Clear all', style: Type.strong(14, Hue.mute)),
+                        child: Text('Clear all', style: Type.strong(15, Hue.paper2)),
                       ),
                     IconTap(Icons.close_sharp, 'Close', onTap: () => Navigator.pop(context)),
                   ],
@@ -130,6 +130,10 @@ class _CentreState extends ConsumerState<_Centre> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          SizedBox(
+                            height: 74,
+                            child: Pic(Art.car(d.vehicle), fit: BoxFit.contain, align: Alignment.centerLeft),
+                          ),
                           Text(
                             '${vehicleById[d.vehicle]?.name} is on its way, ${mmss(d.arrives.difference(now).isNegative ? Duration.zero : d.arrives.difference(now))}',
                             style: Type.strong(15),
@@ -155,29 +159,44 @@ class _CentreState extends ConsumerState<_Centre> {
                           key: ValueKey(n.id),
                           onDismissed: (_) => _game.perform(Draft(Ev.noticeCleared, {'notice': n.id})),
                           child: Panel(
-                            color: _fresh.contains(n.id) ? Hue.ink3 : Hue.ink,
-                            accent: _fresh.contains(n.id) ? appById[n.app]?.color : null,
-                            padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+                            color: _fresh.contains(n.id) ? Hue.ink3 : Hue.ink2,
+                            padding: const EdgeInsets.fromLTRB(10, 11, 13, 11),
                             onTap: n.route == null ? null : () => _open(n.route!),
                             child: Row(
                               children: [
-                                AppIcon(n.app, size: 34),
+                                AppIcon(n.app, size: 44),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(n.title, style: Type.strong(15)),
+                                      Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            if (_fresh.contains(n.id))
+                                              const WidgetSpan(
+                                                alignment: PlaceholderAlignment.middle,
+                                                child: Padding(
+                                                  padding: EdgeInsets.only(right: 7),
+                                                  child: CircleAvatar(radius: 4, backgroundColor: Hue.badge),
+                                                ),
+                                              ),
+                                            TextSpan(text: n.title),
+                                          ],
+                                        ),
+                                        style: Type.strong(16),
+                                      ),
                                       Text(
                                         n.body,
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
-                                        style: Type.body(13.5, Hue.mute),
+                                        style: Type.body(14, Hue.paper2),
                                       ),
                                     ],
                                   ),
                                 ),
-                                Text(ago(n.at, now), style: Type.state(11, Hue.mute)),
+                                const SizedBox(width: 10),
+                                Text(ago(n.at, now), style: Look.shell.small(13)),
                               ],
                             ),
                           ),
@@ -219,15 +238,18 @@ class _Quick extends ConsumerWidget {
         },
         child: ExcludeSemantics(
           child: Container(
-            margin: const EdgeInsets.only(right: 6),
-            height: 62,
-            color: on ? Hue.paper : Hue.ink3,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            height: 70,
+            decoration: BoxDecoration(
+              color: on ? Hue.paper : Hue.ink3,
+              borderRadius: BorderRadius.circular(18),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 21, color: on ? Hue.ink : Hue.mute),
+                Icon(icon, size: 25, color: on ? Hue.ink : Hue.paper2),
                 const SizedBox(height: 4),
-                Text(label, maxLines: 1, style: Type.body(12, on ? Hue.ink : Hue.mute, 600)),
+                Text(label, maxLines: 1, style: Type.body(12.5, on ? Hue.ink : Hue.paper2, 600)),
               ],
             ),
           ),

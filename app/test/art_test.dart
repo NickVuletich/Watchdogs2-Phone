@@ -6,12 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/design/art.dart';
 
-/// Draws every scene and filter, saves a sheet for review, checks none is blank.
+/// Draws every photo filter, saves a sheet for review, checks none is blank.
 void main() {
-  testWidgets('scenes and filters draw', (t) async {
+  testWidgets('photo filters draw', (t) async {
     await t.runAsync(Shaders.load);
-    expect(Shaders.poster, isNotNull);
-    t.view.physicalSize = const Size(1200, 1100);
+    expect(Shaders.lens, isNotNull);
+    t.view.physicalSize = const Size(1200, 200);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final key = GlobalKey();
@@ -22,12 +22,6 @@ void main() {
           key: key,
           child: Wrap(
             children: [
-              for (var i = 0; i < 6; i++)
-                SizedBox(
-                  width: 200,
-                  height: 430,
-                  child: Poster(seed: 12 + i, scene: i, inks: Inks.all[i % 5], shade: i == 1 ? .8 : 0),
-                ),
               for (final l in Lens.values)
                 SizedBox(
                   width: 200,
@@ -51,11 +45,11 @@ void main() {
       Directory('build/shots').createSync(recursive: true);
       File('build/shots/art.png').writeAsBytesSync(png!.buffer.asUint8List());
       final raw = (await img.toByteData())!;
-      for (var i = 0; i < 12; i++) {
+      for (var i = 0; i < Lens.values.length; i++) {
         final colours = <int>{};
-        final x0 = (i % 6) * 200, y0 = i < 6 ? 0 : 430;
+        final x0 = i * 200;
         for (var k = 0; k < 900; k++) {
-          colours.add(raw.getUint32(((y0 + (k * 7) % 200) * 1200 + x0 + (k * 13) % 200) * 4));
+          colours.add(raw.getUint32((((k * 7) % 200) * 1200 + x0 + (k * 13) % 200) * 4));
         }
         expect(colours.length, greaterThan(1), reason: 'tile $i is flat');
       }

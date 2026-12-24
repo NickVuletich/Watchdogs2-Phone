@@ -16,7 +16,7 @@ void main() {
     await p.tap('Pick it up');
     await t.enterText(find.byType(TextField), 'Ada L');
     await p.tap('That is me');
-    await p.shot('intro_ink');
+    await p.shot('intro_setup');
     await p.tap('Switch it on');
     await p.settle();
     expect(p.container.read(prefsProvider).handle, 'ada.l');
@@ -27,7 +27,7 @@ void main() {
     await p.open('/app/crew/pica');
     await p.tap('What do you need?');
     await p.wait(const Duration(seconds: 2));
-    await p.open('/app/trace/kiosk12');
+    await p.open('/app/ops/targets/kiosk12');
     await p.tap(find.textContaining('Scan').last);
     await p.wait(const Duration(seconds: 3));
     await p.tap(find.textContaining('Link').last);
@@ -48,10 +48,10 @@ void main() {
     }
     expect(p.world.unlocked, contains('tr_siphon'));
     await p.wait(const Duration(minutes: 5));
-    await p.open('/app/trace/kiosk12');
+    await p.open('/app/ops/targets/kiosk12');
     await p.tap(find.textContaining('Siphon').last);
     await p.wait(const Duration(seconds: 3));
-    await p.open('/app/chorus/new');
+    await p.open('/app/scout/feed/new');
     await t.enterText(find.byType(TextField), 'Check your change.');
     await p.settle();
     await p.tap('Post');

@@ -68,7 +68,7 @@ const vehicles = <Vehicle>[
     'Folio',
     'City',
     Body.hatch,
-    Hue.rose,
+    Hue.amber,
     price: 900,
     speed: 38,
     range: 66,

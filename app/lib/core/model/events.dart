@@ -44,6 +44,7 @@ enum Ev {
   testGrant,
   noticesRead,
   noticeCleared,
+  rideDone,
 }
 
 /// What an event pays. Kept inside the event so replaying gives the same total.

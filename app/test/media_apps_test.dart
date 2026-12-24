@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/apps/cam/cam.dart';
-import 'package:halftone/apps/earshot/listen.dart';
+import 'package:halftone/apps/deck/listen.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
@@ -141,9 +141,9 @@ void main() {
     });
     var p = await Phone.start(t, mic: _FileMic(clip));
     await p.game.perform(_money);
-    await p.game.install(appById['earshot']!);
-    await p.open('/app/earshot');
-    await p.shot('earshot');
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck/find');
+    await p.shot('song_finder');
     await p.tap('Tap to\nlisten');
     for (var i = 0; i < 80 && p.world.songs.isEmpty; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
@@ -151,12 +151,12 @@ void main() {
     }
     await p.settle();
     expect(p.world.songs.single.str('title'), 'Last Ferry');
-    await p.shot('earshot_found');
+    await p.shot('song_finder_found');
 
     p = await Phone.start(t, mic: _NoMic());
     await p.game.perform(_money);
-    await p.game.install(appById['earshot']!);
-    await p.open('/app/earshot');
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck/find');
     await p.tap('Tap to\nlisten');
     expect(find.textContaining('not allowed'), findsOneWidget);
   });

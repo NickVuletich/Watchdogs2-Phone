@@ -153,6 +153,13 @@ class PositionService extends Notifier<Position> {
     state = state.copy(sim: state.simAt(ref.read(clockProvider)()), stop: true);
   }
 
+  /// Moves the simulated position, for example to the end of a ride.
+  Future<void> put(Spot to) async {
+    _timer?.cancel();
+    state = state.copy(sim: to, stop: true);
+    await ref.read(docsProvider('me').notifier).put('sim', {'lat': to.lat, 'lon': to.lon});
+  }
+
   /// Ends the trip and checks in at the destination.
   Future<void> arrive() async {
     final t = state.travel;

@@ -10,10 +10,16 @@ import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/content/places.dart';
+import '../../core/services/actions.dart';
 import '../../core/services/files.dart';
 import '../../core/services/photos.dart';
+import '../../core/services/position.dart';
 import '../../core/services/prefs.dart';
 import '../../design/art.dart';
+import '../../design/lens_strip.dart';
+import '../../design/look.dart';
+import '../../design/pictures.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
 
@@ -34,7 +40,10 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   _Way _way = _Way.loading;
   List<CameraDescription> _cams = const [];
   CameraController? _c;
-  int _cam = 0, _count = 0, _scene = 0;
+  int _cam = 0, _count = 0;
+
+  /// Which place the simulated camera looks at. Starts where you stand.
+  late int _scene = _nearest();
   double _zoom = 1, _min = 1, _max = 1, _pinch = 1;
   FlashMode _flash = FlashMode.off;
   bool _grid = false, _busy = false, _blink = false;
@@ -45,6 +54,17 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   int _timer = 0;
   Offset? _focus;
   final _sceneKey = GlobalKey();
+
+  int _nearest() {
+    final here = ref.read(positionProvider.notifier).here;
+    if (here == null) return 0;
+    double far(Place p) => metresBetween(here.lat, here.lon, p.lat, p.lon);
+    var best = 0;
+    for (var i = 1; i < places.length; i++) {
+      if (far(places[i]) < far(places[best])) best = i;
+    }
+    return best;
+  }
 
   @override
   void initState() {
@@ -121,7 +141,7 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   }
 
   Future<void> _flip() async {
-    if (_way == _Way.scene) return setState(() => _scene = (_scene + 1) % 6);
+    if (_way == _Way.scene) return setState(() => _scene = (_scene + 1) % places.length);
     final want = _cams[_cam].lensDirection == CameraLensDirection.back
         ? CameraLensDirection.front
         : CameraLensDirection.back;
@@ -198,124 +218,101 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     }
   }
 
+  Inks get _inks => Inks.all[ref.watch(prefsProvider).inks.clamp(0, Inks.all.length - 1)];
+
+  /// What the camera sees, without a filter.
+  Widget _view() {
+    final c = _c;
+    if (_way == _Way.scene || c == null) return Pic(Art.place(places[_scene].id));
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: c.value.previewSize!.height,
+          height: c.value.previewSize!.width,
+          child: CameraPreview(c),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => ColoredBox(
-    color: Hue.ink,
-    child: Column(
-      children: [
-        SizedBox(
-          height: 50,
-          child: Row(
-            children: [
-              const SizedBox(width: 4),
-              IconTap(
-                switch (_flash) {
-                  FlashMode.off => Icons.flash_off_sharp,
-                  FlashMode.auto => Icons.flash_auto_sharp,
-                  FlashMode.always => Icons.flash_on_sharp,
-                  FlashMode.torch => Icons.flashlight_on_sharp,
-                },
-                'Flash: ${_flash.name}',
-                color: _flash == FlashMode.off ? Hue.paper : Hue.brass,
-                onTap: _way == _Way.live
-                    ? () => _setFlash(FlashMode.values[(_flash.index + 1) % FlashMode.values.length])
-                    : null,
-              ),
-              IconTap(
-                _timer == 0 ? Icons.timer_off_sharp : Icons.timer_sharp,
-                _timer == 0 ? 'Timer off' : 'Timer $_timer seconds',
-                color: _timer == 0 ? Hue.paper : Hue.brass,
-                onTap: () => setState(
-                  () => _timer = switch (_timer) {
-                    0 => 3,
-                    3 => 10,
-                    _ => 0,
-                  },
+  Widget build(BuildContext context) {
+    final l = Look.of(context), on = _way == _Way.live || _way == _Way.scene;
+    return ColoredBox(
+      color: l.ground,
+      child: Column(
+        children: [
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+              child: Center(
+                child: AspectRatio(
+                  aspectRatio: 3 / 4,
+                  child: ClipRRect(borderRadius: BorderRadius.circular(l.radius), child: _finder()),
                 ),
               ),
-              if (_timer > 0) Text('$_timer s', style: Type.state(13, Hue.brass)),
-              const Spacer(),
-              if (_way == _Way.scene) const Tag('TEST SCENE', color: Hue.dusk),
-              IconTap(
-                Icons.grid_3x3_sharp,
-                'Grid',
-                color: _grid ? Hue.brass : Hue.paper,
-                onTap: () => setState(() => _grid = !_grid),
-              ),
-              const SizedBox(width: 4),
-            ],
+            ),
           ),
-        ),
-        Expanded(
-          child: Center(
-            child: AspectRatio(aspectRatio: 3 / 4, child: _finder()),
-          ),
-        ),
-        LensStrip(
-          value: _lens,
-          onPick: (l) {
-            ref.tick();
-            setState(() => _lens = l);
-          },
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 6, 24, 20),
-          child: Row(
-            children: [
-              const _Last(),
-              Expanded(
-                child: Center(
-                  child: _Shutter(
-                    busy: _busy,
-                    onTap: _way == _Way.live || _way == _Way.scene ? _shoot : null,
+          if (on)
+            LensStrip(
+              value: _lens,
+              inks: _inks,
+              sample: (_) => _view(),
+              onPick: (l) {
+                ref.tick();
+                setState(() => _lens = l);
+              },
+            )
+          else
+            const SizedBox(height: 82),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
+            child: Row(
+              children: [
+                const _Last(),
+                Expanded(
+                  child: Center(
+                    child: _Shutter(busy: _busy, onTap: on ? _shoot : null),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: 58,
-                height: 58,
-                child: IconTap(
+                IconTap(
                   _way == _Way.scene ? Icons.style_sharp : Icons.cameraswitch_sharp,
                   _way == _Way.scene ? 'Next test scene' : 'Switch camera',
                   size: 28,
+                  fill: l.raised,
                   onTap: _busy ? null : _flip,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _finder() {
+    final l = Look.of(context);
     if (_way == _Way.denied) {
-      return Empty(
-        'The camera is not allowed',
-        'Cam needs it to take photos. They stay on this phone.',
-        action: 'Open settings',
-        onAction: Geolocator.openAppSettings,
+      return ColoredBox(
+        color: l.surface,
+        child: Empty(
+          'The camera is not allowed',
+          'Camera needs it to take photos. They stay on this phone.',
+          action: 'Open settings',
+          onAction: Geolocator.openAppSettings,
+        ),
       );
     }
-    if (_way == _Way.loading) return const ColoredBox(color: Hue.ink2);
-    final inks = Inks.all[ref.watch(prefsProvider).inks.clamp(0, Inks.all.length - 1)];
+    if (_way == _Way.loading) return ColoredBox(color: l.surface);
     return LayoutBuilder(
       builder: (context, box) {
-        final c = _c;
-        Widget view = _way == _Way.scene || c == null
-            ? RepaintBoundary(key: _sceneKey, child: TestScene(_scene))
-            : ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: c.value.previewSize!.height,
-                    height: c.value.previewSize!.width,
-                    child: CameraPreview(c),
-                  ),
-                ),
-              );
-        final shader = _lens.shader(inks, box.maxWidth * MediaQuery.devicePixelRatioOf(context));
-        if (shader != null) view = ImageFiltered(imageFilter: ui.ImageFilter.shader(shader), child: view);
+        Widget view = AnimatedSwitcher(
+          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 240),
+          child: KeyedSubtree(key: ValueKey('$_way$_scene$_cam'), child: _view()),
+        );
+        if (_way == _Way.scene) view = RepaintBoundary(key: _sceneKey, child: view);
+        view = Filtered(_lens, _inks, child: view);
         return GestureDetector(
           onTapUp: (d) => unawaited(_focusAt(d.localPosition, box.biggest)),
           onScaleStart: (_) => _pinch = _zoom,
@@ -329,57 +326,62 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
               if (_grid) const IgnorePointer(child: CustomPaint(painter: _GridPainter())),
               if (_focus case final f?)
                 Positioned(
-                  left: f.dx - 32,
-                  top: f.dy - 32,
+                  left: f.dx - 36,
+                  top: f.dy - 36,
                   child: IgnorePointer(
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(border: Border.all(color: Hue.brass, width: 2)),
+                    child: TweenAnimationBuilder(
+                      key: ValueKey(f),
+                      tween: Tween(begin: 1.5, end: 1.0),
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                      child: Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: l.accent, width: 2),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              if (_blink) const ColoredBox(color: Hue.ink),
+              Positioned(left: 0, right: 0, top: 0, child: _tools(l)),
+              if (_blink) const ColoredBox(color: Colors.black),
               if (_count > 0)
                 Center(
-                  child: Text(
-                    '$_count',
-                    style: Type.display(120).copyWith(shadows: const [Shadow(blurRadius: 12)]),
+                  child: TweenAnimationBuilder(
+                    key: ValueKey(_count),
+                    tween: Tween(begin: 1.35, end: 1.0),
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                    child: Text(
+                      '$_count',
+                      style: l.title(150).copyWith(shadows: const [Shadow(blurRadius: 24)]),
+                    ),
                   ),
                 ),
               if (_way == _Way.live && _max > _min)
+                Positioned(bottom: 12, left: 0, right: 0, child: Center(child: _zooms(l))),
+              if (_way == _Way.scene)
                 Positioned(
                   bottom: 12,
-                  left: 0,
-                  right: 0,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final z in [1.0, 2.0, 5.0])
-                        if (z >= _min && z <= _max)
-                          GestureDetector(
-                            onTap: () => unawaited(_setZoom(z)),
-                            child: Container(
-                              width: 46,
-                              height: 38,
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              alignment: Alignment.center,
-                              color: (_zoom - z).abs() < .05 ? Hue.paper : Hue.ink.withValues(alpha: .7),
-                              child: Text(
-                                '${z.round()}x',
-                                style: Type.state(13, (_zoom - z).abs() < .05 ? Hue.ink : Hue.paper),
-                              ),
-                            ),
-                          ),
-                      if (![1.0, 2.0, 5.0].any((z) => (_zoom - z).abs() < .05))
-                        Container(
-                          height: 38,
-                          padding: const EdgeInsets.symmetric(horizontal: 9),
-                          alignment: Alignment.center,
-                          color: Hue.brass,
-                          child: Text('${_zoom.toStringAsFixed(1)}x', style: Type.state(13, Hue.ink)),
+                  left: 12,
+                  right: 12,
+                  child: Center(
+                    child: Semantics(
+                      container: true,
+                      child: _Glass(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        child: Text(
+                          'Simulated camera, ${places[_scene].name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: l.strong(13.5),
                         ),
-                    ],
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -388,78 +390,192 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
       },
     );
   }
+
+  Widget _tools(Look l) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+    child: Row(
+      children: [
+        _Glass(
+          child: IconTap(
+            switch (_flash) {
+              FlashMode.off => Icons.flash_off_sharp,
+              FlashMode.auto => Icons.flash_auto_sharp,
+              FlashMode.always => Icons.flash_on_sharp,
+              FlashMode.torch => Icons.flashlight_on_sharp,
+            },
+            'Flash: ${_flash.name}',
+            color: _flash == FlashMode.off ? l.text : l.accent,
+            onTap: _way == _Way.live
+                ? () => _setFlash(FlashMode.values[(_flash.index + 1) % FlashMode.values.length])
+                : null,
+          ),
+        ),
+        const Spacer(),
+        _Glass(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconTap(
+                Icons.timer_sharp,
+                _timer == 0 ? 'Timer off' : 'Timer $_timer seconds',
+                color: _timer == 0 ? l.text : l.accent,
+                onTap: () => setState(
+                  () => _timer = switch (_timer) {
+                    0 => 3,
+                    3 => 10,
+                    _ => 0,
+                  },
+                ),
+              ),
+              if (_timer > 0)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ExcludeSemantics(child: Text('$_timer s', style: l.strong(14, l.accent))),
+                ),
+              IconTap(
+                Icons.grid_3x3_sharp,
+                'Grid',
+                color: _grid ? l.accent : l.text,
+                onTap: () => setState(() => _grid = !_grid),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _zooms(Look l) {
+    final own = ![1.0, 2.0, 5.0].any((z) => (_zoom - z).abs() < .05);
+    return _Glass(
+      padding: const EdgeInsets.all(3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final z in [1.0, 2.0, 5.0])
+            if (z >= _min && z <= _max)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => unawaited(_setZoom(z)),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 44,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: (_zoom - z).abs() < .05 ? l.text : const Color(0x00FFFFFF),
+                  ),
+                  child: Text(
+                    '${z.round()}x',
+                    textScaler: TextScaler.noScaling,
+                    style: l.strong(14, (_zoom - z).abs() < .05 ? Hue.ink : l.text),
+                  ),
+                ),
+              ),
+          if (own)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Text('${_zoom.toStringAsFixed(1)}x', style: l.strong(14, l.accent)),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
-class _Shutter extends StatelessWidget {
+/// A dark, see-through plate for controls on the picture.
+class _Glass extends StatelessWidget {
+  const _Glass({required this.child, this.padding = EdgeInsets.zero});
+  final Widget child;
+  final EdgeInsets padding;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: const Color(0x8C000000), borderRadius: BorderRadius.circular(26)),
+    child: Padding(padding: padding, child: child),
+  );
+}
+
+class _Shutter extends StatefulWidget {
   const _Shutter({required this.busy, required this.onTap});
   final bool busy;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    button: true,
-    enabled: onTap != null && !busy,
-    label: 'Take photo',
-    child: GestureDetector(
-      onTap: onTap,
-      child: SizedBox(
-        width: 82,
-        height: 82,
-        child: CustomPaint(painter: _ShutterPainter(busy, onTap != null)),
-      ),
-    ),
-  );
+  State<_Shutter> createState() => _ShutterState();
 }
 
-class _ShutterPainter extends CustomPainter {
-  _ShutterPainter(this.busy, this.on);
-  final bool busy, on;
+class _ShutterState extends State<_Shutter> {
+  bool _down = false;
   @override
-  void paint(Canvas c, Size s) {
-    final m = s.center(Offset.zero);
-    for (var i = 0; i < 28; i++) {
-      final a = i * math.pi / 14;
-      c.drawCircle(
-        m + Offset(math.cos(a), math.sin(a)) * 38,
-        2.4,
-        Paint()..color = on ? Hue.paper : Hue.line,
-      );
-    }
-    c.drawCircle(m + const Offset(3, 3), busy ? 22 : 29, Paint()..color = Hue.flare);
-    c.drawCircle(m, busy ? 22 : 29, Paint()..color = on ? Hue.paper : Hue.line);
+  Widget build(BuildContext context) {
+    final l = Look.of(context), on = widget.onTap != null;
+    return Semantics(
+      container: true,
+      button: true,
+      enabled: on && !widget.busy,
+      label: 'Take photo',
+      child: GestureDetector(
+        onTap: widget.onTap,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        child: Container(
+          width: 80,
+          height: 80,
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: on ? l.accent : l.line, width: 5),
+          ),
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 110),
+            scale: _down || widget.busy ? .78 : 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? l.text : l.line),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_ShutterPainter o) => o.busy != busy || o.on != on;
 }
 
 class _Last extends ConsumerWidget {
   const _Last();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = ref.watch(photosProvider).firstOrNull;
+    final l = Look.of(context), p = ref.watch(photosProvider).firstOrNull;
     return Semantics(
       container: true,
       button: true,
-      label: 'Open Roll',
+      label: 'Open Gallery',
       child: GestureDetector(
         onTap: () => context.push(p == null ? '/app/roll' : '/app/roll/${p.id}'),
-        child: Container(
-          width: 58,
-          height: 58,
-          decoration: BoxDecoration(
-            color: Hue.ink3,
-            border: Border.all(color: Hue.paper, width: 2),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: SizedBox.square(
+            dimension: 56,
+            child: ColoredBox(
+              color: l.raised,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+                child: p == null
+                    ? Icon(Icons.photo_library_sharp, color: l.mute)
+                    : Image.file(
+                        ref.watch(filesProvider).of(p),
+                        key: ValueKey(p.file),
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                        cacheWidth: 180,
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) => Icon(Icons.broken_image_sharp, color: l.mute),
+                      ),
+              ),
+            ),
           ),
-          child: p == null
-              ? const Icon(Icons.photo_library_sharp, color: Hue.mute)
-              : Image.file(
-                  ref.watch(filesProvider).of(p),
-                  fit: BoxFit.cover,
-                  cacheWidth: 180,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) => const Icon(Icons.broken_image_sharp, color: Hue.mute),
-                ),
         ),
       ),
     );
@@ -481,64 +597,4 @@ class _GridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GridPainter o) => false;
-}
-
-/// Something to photograph where there is no camera, such as a simulator.
-class TestScene extends StatelessWidget {
-  const TestScene(this.n, {super.key});
-  final int n;
-  @override
-  Widget build(BuildContext context) => SizedBox.expand(child: CustomPaint(painter: _ScenePainter(n)));
-}
-
-class _ScenePainter extends CustomPainter {
-  _ScenePainter(this.n);
-  final int n;
-  @override
-  void paint(Canvas c, Size s) {
-    final r = math.Random(n * 91 + 4);
-    const skies = [
-      [Color(0xFFFFC27A), Color(0xFFE8638C), Color(0xFF3C2A66)],
-      [Color(0xFFBFE6F2), Color(0xFF6FB3D9), Color(0xFF2B5C8A)],
-      [Color(0xFF2B3A67), Color(0xFF14213D), Color(0xFF05070F)],
-    ];
-    c.drawRect(
-      Offset.zero & s,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: skies[n % 3],
-        ).createShader(Offset.zero & s),
-    );
-    c.drawCircle(
-      Offset(s.width * (.25 + r.nextDouble() * .5), s.height * .3),
-      s.width * .11,
-      Paint()..color = const Color(0xFFFFF3D0),
-    );
-    for (var row = 0; row < 3; row++) {
-      final base = Color.lerp(const Color(0xFF6B5B7B), const Color(0xFF17151F), row / 2)!;
-      var x = -10.0;
-      while (x < s.width) {
-        final w = s.width * (.09 + r.nextDouble() * .11),
-            h = s.height * (.5 - row * .1) * (.5 + r.nextDouble() * .5);
-        final top = s.height * (.86 + row * .06) - h;
-        c.drawRect(Rect.fromLTWH(x, top, w, s.height), Paint()..color = base);
-        for (var wy = top + 8; wy < s.height; wy += 13) {
-          for (var wx = x + 5; wx < x + w - 6; wx += 10) {
-            if (r.nextDouble() < .3) {
-              c.drawRect(
-                Rect.fromLTWH(wx, wy, 4, 6),
-                Paint()..color = const Color(0xFFFFD98A).withValues(alpha: .4 + row * .3),
-              );
-            }
-          }
-        }
-        x += w + 2;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_ScenePainter o) => o.n != n;
 }

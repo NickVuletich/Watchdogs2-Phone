@@ -10,7 +10,7 @@ The app is one Flutter package in [app/](app/). It targets iPhone first. macOS i
 | `lib/core/model` | Events, the world, and the rules. No clock, disk or network | core |
 | `lib/core/data` | The SQLite database (drift) | core |
 | `lib/core/services` | Everything that touches the outside: position, audio, photos, network, alerts | core, design |
-| `lib/design` | Colours, type, widgets, shaders, icons, the city map | core, design |
+| `lib/design` | The design system: type, colours, one look for each app, widgets, pictures, photo filters, the city map | core, design |
 | `lib/apps/<id>` | One folder for each app | core, design, itself |
 | `lib/shell` | Home screen, drawer, rails, alerts, router, introduction | everything |
 
@@ -23,7 +23,7 @@ Nothing changes the simulated world directly. Everything that happens is an even
 1. An app calls an action in `core/services/actions.dart`, such as `game.trace(entity, 'link')`. The action checks the rules and returns a reason when it is refused.
 2. It creates a `Draft` with what happened, what it cost and what it pays.
 3. `Game.perform` saves the event, then `World.apply` changes the numbers in memory.
-4. `consequences()` looks at the new world and returns what follows: a finished job, a level, a record. These drafts have fixed ids, so nothing is ever paid twice, even after a crash.
+4. `consequences()` looks at the new world and returns what follows: a finished job, a level, an award. These drafts have fixed ids, so nothing is ever paid twice, even after a crash.
 
 At launch the world is rebuilt by replaying every event. Rewards are stored inside the events, so changing the balance later does not change the past.
 
@@ -35,34 +35,64 @@ Things that are not events, such as photos, pins, playlists and preferences, are
 
 Apps never call each other. They have three ways:
 
-- **The world.** Trace links a node, Swarm shows more capacity, and Ops finishes a step. None of them knows the others.
-- **Links.** `context.push('/app/roll/<photo>')`. An app that is missing or paused opens its page in Depot.
-- **Shared documents and services**, such as the player that Deck and Earshot both use.
+- **The world.** Operations links a node, Research shows more botnet capacity, and Maps marks the target as linked. None of them knows the others.
+- **Links.** `context.push('/app/roll/<photo>')`. An app that is missing or paused opens its page in App Shop.
+- **Shared documents and services**, such as the passenger ride that Driver runs and Maps shows.
 
 Examples of the loops:
 
-- A job pays research points, research opens a Trace action, and the next job asks for it.
-- A photo near a landmark with a filter finishes a challenge in Scout, which pays signal and scrip.
-- A delivery bought in Wheels drives along real streets in Atlas and raises an alert on arrival. Your vehicle then decides how fast you travel.
+- A job pays research points, research opens an action on targets, and the next job asks for it.
+- A photo near a landmark with a filter finishes a challenge in Photo Scout, which pays signal and scrip.
+- A delivery bought in Car Delivery drives along real streets in Maps and raises an alert on arrival. Your vehicle then decides how fast you travel.
+- The vehicle you ride is the one Driver uses, if it has a second seat.
 - Posts bring reach. Fictional people comment on them, and post about what you did elsewhere.
 
 ## The network
 
 `core/services/net.dart` is the only file that opens connections. It holds the list of allowed services, refuses everything else, and logs every request for Settings > Privacy. A Home Assistant server is added to the list when the user types its address.
 
+## The design system
+
+Each app is its own brand inside one frame. The shell never changes: rails, back, home, alerts, search.
+
+- **`look.dart`** holds one `Look` for each app: ground, surfaces, line, text, accent, width and weight of the type, corner radius, slant, and the style of its tabs. Widgets read it with `Look.of(context)`, so the same `InkButton` is a rounded pill in Music and a slanted plate in Car Delivery.
+- **Type** is Archivo in all its widths, and Departure Mono for system numbers. Sizes come from `title`, `body`, `strong` and `small` of the look.
+- **`pictures.dart`** finds the artwork: `Art.car`, `Art.person`, `Art.place`, `Art.job`, `Art.cover`, `Art.guide`, `Art.screen`. `Portrait` draws a face, or initials on a pattern when there is none.
+- **`widgets.dart`** holds the shared controls: hold to confirm, tabs, switch, sheet, facts, empty states.
+- **What only one app needs stays in that app**, such as the turntable in Car Delivery, sleeves in Music and lesson diagrams in Guide.
+
+`tool/stage.dart` opens the real app on a test save of its own and follows commands from a file, for looking at screens in a simulator. It is not part of the released app.
+
 ## The map
 
-`design/city_map.dart` draws `assets/map/sf.pmtiles` with MapLibre in our own style, fully offline. `core/services/routes.dart` finds routes on `roads.bin`, a street graph built by `tools/make_roads.py`. `CityMap.plain` switches to a map drawn in Dart from the same graph. Tests use it, and the app falls back to it when the map file cannot be opened.
+`design/city_map.dart` draws `assets/map/sf.pmtiles` with MapLibre in our own style, fully offline. It does not zoom out further than the whole city, and past the edge of the file the sea goes on. Every route is fitted into the part of the screen that no panel covers. `core/services/routes.dart` finds routes on `roads.bin`, a street graph built by `tools/make_roads.py`. `CityMap.plain` switches to a map drawn in Dart from the same graph. Tests use it, and the app falls back to it when the map file cannot be opened.
+
+## Names, ids and pages
+
+An app's id is stored in saved events and never changes, so some ids are older than the names: `atlas` is Maps, `ops` Operations, `wheels` Car Delivery, `depot` App Shop, `deck` Music, `cam` Camera, `roll` Gallery, `scout` Photo Scout and `crew` Contacts.
+
+Eight apps of the first build are pages now. `movedApps` in `core/content/catalogue.dart` lists them, sends old links to the new page, and lets old saves open.
+
+| Page | Link |
+| --- | --- |
+| Targets, Circuits, Awards | `/app/ops/targets`, `/app/ops/circuits`, `/app/ops/awards` |
+| Botnet | `/app/research/botnet` |
+| City feed | `/app/scout/feed` |
+| Song Finder | `/app/deck/find` |
+| Privacy check, Sensors, Home control | `/app/settings/check`, `/app/settings/sensors`, `/app/settings/home` |
 
 ## Add an app
+
+The list of apps is agreed with the owner, and `test/inventory_test.dart` holds it. Ask before adding one.
 
 1. Add an `AppManifest` to `core/content/catalogue.dart`. Be honest in `reality`.
 2. Create `lib/apps/<id>/<id>.dart`. Start with `AppPage`.
 3. Add it to the switch in `lib/apps/registry.dart`.
-4. Draw its icon in `design/icons.dart`.
-5. Add its routes to `test/screens_test.dart`, which checks them on a small phone, a large phone and a tablet.
+4. Give it a `Look` in `design/look.dart`. Do not copy another app's.
+5. Put its icon in `app/assets/icons/` and name it in `design/icons.dart`. Add it to `docs/ASSET_INVENTORY.md`. An app without a supplied icon does not go on the home screen: make it a page of another app, as Song Finder is in Music. Never draw a stand-in.
+6. Add its routes to `test/screens_test.dart`, which checks them on a small phone, a large phone and a tablet.
 
-It then appears in Depot, on the home screen once installed, and in search.
+It then appears in App Shop, on the home screen once installed, and in search.
 
 ## Towards the Android launcher
 
