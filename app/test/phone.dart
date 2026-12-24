@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -8,9 +9,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:halftone/apps/cam/cam.dart';
+import 'package:halftone/apps/earshot/listen.dart';
 import 'package:halftone/core/data/db.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/model/world.dart';
+import 'package:halftone/core/services/audio.dart';
 import 'package:halftone/core/services/files.dart';
 import 'package:halftone/core/services/game.dart';
 import 'package:halftone/design/art.dart';
@@ -37,6 +41,8 @@ class Phone {
     DateTime? at,
     List<GameEvent> events = const [],
     Map<String, Map<String, Json>> docs = const {},
+    AudioEngine? audio,
+    Mic? mic,
   }) async {
     CityMap.plain = true;
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -83,6 +89,9 @@ class Phone {
           bootProvider.overrideWithValue(Boot(events, saved)),
           clockProvider.overrideWithValue(() => now.first),
           filesProvider.overrideWithValue(Files(root)),
+          camerasProvider.overrideWithValue(() async => const []),
+          engineProvider.overrideWithValue(audio ?? SilentAudio()),
+          if (mic != null) micProvider.overrideWithValue(mic),
         ],
         child: RepaintBoundary(key: key, child: const PhoneApp()),
       ),
@@ -143,4 +152,34 @@ class Phone {
       f.writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
+}
+
+/// Plays nothing, but behaves like a player. Tests move it with [at] and [end].
+class SilentAudio implements AudioEngine {
+  final _position = StreamController<Duration>.broadcast(sync: true);
+  final _playing = StreamController<bool>.broadcast(sync: true);
+  final _ended = StreamController<void>.broadcast(sync: true);
+  final loaded = <String>[];
+
+  void at(Duration d) => _position.add(d);
+  void end() => _ended.add(null);
+
+  @override
+  Stream<Duration> get position => _position.stream;
+  @override
+  Stream<Duration> get length => const Stream.empty();
+  @override
+  Stream<bool> get playing => _playing.stream;
+  @override
+  Stream<void> get ended => _ended.stream;
+  @override
+  Future<void> load(Track t) async => loaded.add(t.id);
+  @override
+  Future<void> play() async => _playing.add(true);
+  @override
+  Future<void> pause() async => _playing.add(false);
+  @override
+  Future<void> seek(Duration d) async => _position.add(d);
+  @override
+  Future<void> dispose() async {}
 }

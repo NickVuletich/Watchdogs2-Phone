@@ -1,0 +1,381 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:audio_metadata_reader/audio_metadata_reader.dart' as meta;
+import 'package:audio_session/audio_session.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio/just_audio.dart' as ja;
+import 'package:path/path.dart' as p;
+
+import '../content/tracks.dart';
+import '../model/events.dart';
+import 'files.dart';
+import 'game.dart';
+
+@immutable
+class Track {
+  const Track({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.album,
+    required this.art,
+    this.asset,
+    this.file,
+    this.cover,
+    this.length,
+    this.wave,
+  });
+  final String id, title, artist, album;
+  final int art;
+  final String? asset, file, cover;
+  final Duration? length;
+
+  /// Loudness from 0 to 99, for bundled tracks.
+  final List<int>? wave;
+  bool get bundled => asset != null;
+}
+
+final _wavesProvider = FutureProvider<Map<String, Object?>>((_) async {
+  try {
+    return (jsonDecode(await rootBundle.loadString('assets/music/waves.json')) as Map).cast();
+  } on Object {
+    return const {};
+  }
+});
+
+/// Bundled tracks first, then the user's own files by title.
+final libraryProvider = Provider<List<Track>>((ref) {
+  final waves = ref.watch(_wavesProvider).value ?? const {}, files = ref.watch(filesProvider);
+  final own = [
+    for (final MapEntry(:key, :value) in ref.watch(docsProvider('tracks')).entries)
+      Track(
+        id: key,
+        title: value['title'] as String? ?? 'Untitled',
+        artist: value['artist'] as String? ?? 'Unknown artist',
+        album: value['album'] as String? ?? '',
+        art: key.hashCode & 0xff,
+        file: files.track(value['file']! as String).path,
+        cover: value['cover'] is String ? files.track(value['cover']! as String).path : null,
+        length: value['ms'] is num ? Duration(milliseconds: (value['ms']! as num).toInt()) : null,
+      ),
+  ]..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  return [
+    for (final b in bundledTracks)
+      Track(
+        id: b.id,
+        title: b.title,
+        artist: b.artist,
+        album: b.album,
+        art: b.art,
+        asset: 'assets/music/${b.id}.m4a',
+        length: switch (waves[b.id]) {
+          {'ms': final int ms} => Duration(milliseconds: ms),
+          _ => null,
+        },
+        wave: switch (waves[b.id]) {
+          {'wave': final List<Object?> v} => v.cast<int>(),
+          _ => null,
+        },
+      ),
+    ...own,
+  ];
+});
+
+/// What plays sound. Replaced in tests.
+abstract class AudioEngine {
+  Stream<Duration> get position;
+  Stream<Duration> get length;
+  Stream<bool> get playing;
+  Stream<void> get ended;
+  Future<void> load(Track t);
+  Future<void> play();
+  Future<void> pause();
+  Future<void> seek(Duration d);
+  Future<void> dispose();
+}
+
+class PhoneAudio implements AudioEngine {
+  final _p = ja.AudioPlayer();
+  bool _set = false;
+
+  @override
+  Stream<Duration> get position => _p.positionStream;
+  @override
+  Stream<Duration> get length => _p.durationStream.where((d) => d != null).cast();
+  @override
+  Stream<bool> get playing => _p.playingStream;
+  @override
+  Stream<void> get ended =>
+      _p.processingStateStream.distinct().where((s) => s == ja.ProcessingState.completed);
+
+  @override
+  Future<void> load(Track t) async {
+    if (!_set) {
+      _set = true;
+      // Music keeps going with the screen off and pauses for calls.
+      await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
+    }
+    t.asset != null ? await _p.setAsset(t.asset!) : await _p.setFilePath(t.file!);
+  }
+
+  // just_audio finishes this future only when playback stops, so do not wait.
+  @override
+  Future<void> play() async => unawaited(_p.play());
+  @override
+  Future<void> pause() => _p.pause();
+  @override
+  Future<void> seek(Duration d) => _p.seek(d);
+  @override
+  Future<void> dispose() => _p.dispose();
+}
+
+final engineProvider = Provider<AudioEngine>((ref) {
+  final e = PhoneAudio();
+  ref.onDispose(() => unawaited(e.dispose()));
+  return e;
+});
+
+enum Again { off, all, one }
+
+@immutable
+class Playing {
+  const Playing({
+    this.queue = const [],
+    this.at = -1,
+    this.on = false,
+    this.shuffle = false,
+    this.again = Again.off,
+    this.problem,
+  });
+
+  /// Track ids in playing order.
+  final List<String> queue;
+  final int at;
+  final bool on, shuffle;
+  final Again again;
+  final String? problem;
+
+  String? get id => at >= 0 && at < queue.length ? queue[at] : null;
+
+  Playing copy({List<String>? queue, int? at, bool? on, bool? shuffle, Again? again, String? problem}) =>
+      Playing(
+        queue: queue ?? this.queue,
+        at: at ?? this.at,
+        on: on ?? this.on,
+        shuffle: shuffle ?? this.shuffle,
+        again: again ?? this.again,
+        problem: problem,
+      );
+}
+
+final playerProvider = NotifierProvider<Player, Playing>(Player.new);
+
+/// The track that is loaded, or null.
+final nowProvider = Provider<Track?>((ref) {
+  final id = ref.watch(playerProvider.select((p) => p.id));
+  return ref.watch(libraryProvider).where((t) => t.id == id).firstOrNull;
+});
+
+/// Position in the track. Separate, because it changes many times a second.
+final playheadProvider = NotifierProvider<Playhead, Duration>(Playhead.new);
+
+class Playhead extends Notifier<Duration> {
+  @override
+  Duration build() => Duration.zero;
+  void set(Duration d) => state = d;
+}
+
+class Player extends Notifier<Playing> {
+  bool _wired = false, _counted = false;
+  List<String> _plain = const [];
+  final _subs = <StreamSubscription<Object?>>[];
+  final _random = Random();
+
+  @override
+  Playing build() {
+    ref.onDispose(() {
+      for (final s in _subs) {
+        unawaited(s.cancel());
+      }
+    });
+    return const Playing();
+  }
+
+  AudioEngine _engine() {
+    final e = ref.read(engineProvider);
+    if (!_wired) {
+      _wired = true;
+      _subs.addAll([
+        e.playing.listen((v) => state = state.copy(on: v)),
+        e.ended.listen((_) => unawaited(_ended())),
+        e.position.listen((d) {
+          ref.read(playheadProvider.notifier).set(d);
+          // A play counts after fifteen seconds, once.
+          if (!_counted && d.inSeconds >= 15 && state.id != null) {
+            _counted = true;
+            unawaited(ref.read(worldProvider.notifier).perform(Draft(Ev.trackPlayed, {'track': state.id})));
+          }
+        }),
+      ]);
+    }
+    return e;
+  }
+
+  Future<void> playAll(List<String> ids, {String? from}) async {
+    if (ids.isEmpty) return;
+    _plain = [...ids];
+    final first = from ?? ids.first;
+    state = state.copy(queue: state.shuffle ? _mixed(first) : _plain);
+    await _open(state.queue.indexOf(first));
+  }
+
+  List<String> _mixed(String first) => [
+    first,
+    ...[..._plain]
+      ..remove(first)
+      ..shuffle(_random),
+  ];
+
+  Future<void> _open(int i) async {
+    final t = ref.read(libraryProvider).where((t) => t.id == state.queue[i]).firstOrNull;
+    state = state.copy(at: i);
+    _counted = false;
+    ref.read(playheadProvider.notifier).set(Duration.zero);
+    if (t == null) {
+      state = state.copy(on: false, problem: 'This track was removed');
+      return;
+    }
+    try {
+      final e = _engine();
+      await e.load(t);
+      await e.play();
+    } on Object {
+      state = state.copy(on: false, problem: '${t.title} could not be played');
+    }
+  }
+
+  Future<void> toggle() async {
+    if (state.id == null) return;
+    state.on ? await _engine().pause() : await _engine().play();
+  }
+
+  Future<void> pause() async {
+    if (_wired && state.on) await _engine().pause();
+  }
+
+  Future<void> next() async {
+    if (state.queue.isEmpty) return;
+    final n = state.at + 1;
+    if (n < state.queue.length) return _open(n);
+    if (state.again != Again.off) return _open(0);
+    await _engine().pause();
+    await _engine().seek(Duration.zero);
+  }
+
+  /// Back to the start first; to the previous track when already there.
+  Future<void> previous() async {
+    if (state.id == null) return;
+    if (ref.read(playheadProvider).inSeconds > 3 || state.at == 0) return _engine().seek(Duration.zero);
+    await _open(state.at - 1);
+  }
+
+  Future<void> _ended() async {
+    if (state.again == Again.one) {
+      _counted = false;
+      await _engine().seek(Duration.zero);
+      return _engine().play();
+    }
+    await next();
+  }
+
+  Future<void> jump(int i) => _open(i);
+  Future<void> seek(Duration d) async {
+    ref.read(playheadProvider.notifier).set(d);
+    await _engine().seek(d);
+  }
+
+  void shuffle() {
+    final id = state.id, on = !state.shuffle;
+    if (id == null) {
+      state = state.copy(shuffle: on);
+      return;
+    }
+    final q = on ? _mixed(id) : _plain;
+    state = state.copy(shuffle: on, queue: q, at: q.indexOf(id));
+  }
+
+  void repeat() => state = state.copy(again: Again.values[(state.again.index + 1) % 3]);
+
+  /// Drops a track that is being deleted.
+  Future<void> forget(String id) async {
+    if (state.id == id) await _engine().pause();
+    final now = state.id;
+    _plain = [..._plain]..remove(id);
+    final q = [...state.queue]..remove(id);
+    state = state.copy(queue: q, at: now == null || now == id ? -1 : q.indexOf(now));
+  }
+}
+
+final musicFilesProvider = Provider<MusicFiles>(MusicFiles.new);
+
+/// Copies the user's audio files into the app and reads their tags.
+class MusicFiles {
+  MusicFiles(this._ref);
+  final Ref _ref;
+
+  static const kinds = ['mp3', 'm4a', 'aac', 'flac', 'wav', 'aiff'];
+
+  Future<bool> add(File source, {String? name}) async {
+    final files = _ref.read(filesProvider), id = Game.newId();
+    final label = name ?? p.basename(source.path), ext = p.extension(label).toLowerCase();
+    if (!kinds.contains(ext.replaceFirst('.', ''))) return false;
+    try {
+      final copy = await source.copy(files.track('$id$ext').path);
+      final data = <String, Object?>{'file': '$id$ext', 'title': p.basenameWithoutExtension(label)};
+      try {
+        final m = await compute(_tags, copy.path);
+        data.addAll({
+          if ((m.title ?? '').isNotEmpty) 'title': m.title,
+          if ((m.artist ?? '').isNotEmpty) 'artist': m.artist,
+          if ((m.album ?? '').isNotEmpty) 'album': m.album,
+          if (m.ms != null) 'ms': m.ms,
+        });
+        if (m.cover != null) {
+          await files.track('$id.cover').writeAsBytes(m.cover!);
+          data['cover'] = '$id.cover';
+        }
+      } on Object {
+        // No readable tags. The file name is the title.
+      }
+      await _ref.read(docsProvider('tracks').notifier).put(id, data);
+      return true;
+    } on FileSystemException {
+      return false;
+    }
+  }
+
+  static ({String? title, String? artist, String? album, int? ms, Uint8List? cover}) _tags(String path) {
+    final m = meta.readMetadata(File(path), getImage: true);
+    return (
+      title: m.title,
+      artist: m.artist,
+      album: m.album,
+      ms: m.duration?.inMilliseconds,
+      cover: m.pictures.firstOrNull?.bytes,
+    );
+  }
+
+  Future<void> remove(String id) async {
+    await _ref.read(playerProvider.notifier).forget(id);
+    final doc = _ref.read(docsProvider('tracks'))[id], files = _ref.read(filesProvider);
+    await _ref.read(docsProvider('tracks').notifier).remove(id);
+    for (final f in [doc?['file'], doc?['cover']]) {
+      if (f is String && files.track(f).existsSync()) await files.track(f).delete();
+    }
+  }
+}

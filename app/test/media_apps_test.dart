@@ -1,0 +1,173 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:halftone/apps/cam/cam.dart';
+import 'package:halftone/apps/earshot/listen.dart';
+import 'package:halftone/core/content/catalogue.dart';
+import 'package:halftone/core/model/events.dart';
+import 'package:halftone/core/services/actions.dart';
+import 'package:halftone/core/services/audio.dart';
+import 'package:halftone/core/services/net.dart';
+import 'package:halftone/core/services/photos.dart';
+import 'package:halftone/design/art.dart';
+import 'package:halftone/design/widgets.dart';
+
+import 'phone.dart';
+
+const _money = Draft(Ev.sceneRun, {
+  'reward': {'scrip': 3000},
+});
+
+class _FileMic implements Mic {
+  _FileMic(this.pcm);
+  final Uint8List pcm;
+  @override
+  Future<Stream<Uint8List>?> open() async => Stream.fromIterable([
+    for (var i = 0; i < pcm.length; i += 8820) pcm.sublist(i, i + 8820 > pcm.length ? pcm.length : i + 8820),
+  ]);
+  @override
+  Future<void> close() async {}
+}
+
+class _NoMic implements Mic {
+  @override
+  Future<Stream<Uint8List>?> open() async => null;
+  @override
+  Future<void> close() async {}
+}
+
+void main() {
+  testWidgets('take, filter, favourite and delete a photo', (t) async {
+    final p = await Phone.start(t);
+    await p.open('/app/cam?lens=halftone');
+    await p.shot('cam');
+    Future<void> shoot() async {
+      await p.tap(find.bySemanticsLabel('Take photo'));
+      for (var i = 0; i < 40 && find.byType(CamApp).evaluate().isNotEmpty; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+        await t.pump();
+      }
+    }
+
+    await shoot();
+    var photos = p.container.read(photosProvider);
+    expect(photos, hasLength(1));
+    expect(photos.first.lens, Lens.halftone);
+    expect(File('${p.root.path}/photos/${photos.first.file}').lengthSync(), greaterThan(20000));
+    expect(p.world.challengesDone, containsAll(['ch_first', 'ch_dots']));
+    await p.tap('Duotone');
+    await shoot();
+    await p.tap('Plain');
+    await shoot();
+    expect(p.container.read(photosProvider), hasLength(3));
+
+    await p.open('/app/roll');
+    await p.settle();
+    await p.shot('roll');
+    final last = p.container.read(photosProvider).first;
+    await p.open('/app/roll/${last.id}');
+    await t.runAsync(() => p.container.read(photoServiceProvider).relens(last, Lens.blueprint));
+    await p.settle();
+    photos = p.container.read(photosProvider);
+    expect(photos.first.lens, Lens.blueprint);
+    expect(photos.first.raw, last.file, reason: 'the untouched picture is kept');
+    await p.shot('roll_one');
+    // Through the buttons: the game's queue only moves while frames are pumped.
+    await p.tap('Delete');
+    await p.hold(find.byType(HoldButton));
+    for (var i = 0; i < 40 && p.container.read(photosProvider).length > 2; i++) {
+      await p.settle(60);
+    }
+    await p.settle();
+    expect(p.container.read(photosProvider), hasLength(2));
+    expect(
+      Directory('${p.root.path}/photos').listSync(),
+      hasLength(4),
+      reason: 'two files for each filtered photo',
+    );
+  });
+
+  testWidgets('queue, shuffle, repeat and playlists', (t) async {
+    final audio = SilentAudio(), p = await Phone.start(t, audio: audio);
+    await p.game.perform(_money);
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck');
+    await p.tap('Play all');
+    await p.shot('deck');
+    Playing now() => p.container.read(playerProvider);
+    final player = p.container.read(playerProvider.notifier);
+    expect(now().on, isTrue);
+    expect(audio.loaded, ['night_print']);
+    audio.at(const Duration(seconds: 14));
+    await p.settle();
+    expect(p.world.count('trackPlayed'), 0);
+    audio
+      ..at(const Duration(seconds: 15))
+      ..at(const Duration(seconds: 16));
+    await p.settle();
+    expect(p.world.count('trackPlayed'), 1, reason: 'counts once');
+    audio.end();
+    await p.settle();
+    expect(now().id, 'fog_signal');
+    await player.previous();
+    expect(now().id, 'night_print');
+    player.shuffle();
+    expect(now().id, 'night_print', reason: 'shuffle keeps the current track');
+    expect(now().queue.toSet(), hasLength(6));
+    player.shuffle();
+    expect(now().queue.first, 'night_print');
+    player
+      ..repeat()
+      ..repeat();
+    audio.end();
+    await p.settle();
+    expect(now().id, 'night_print', reason: 'repeat one');
+    audio.at(const Duration(seconds: 31));
+    await p.open('/app/deck/now');
+    await p.shot('deck_now');
+  });
+
+  testWidgets('hear a bundled track, then refuse without a microphone', (t) async {
+    late Uint8List clip;
+    await t.runAsync(() async {
+      final dir = Directory.systemTemp.createTempSync('mic');
+      final r = await Process.run('afconvert', [
+        '-f', 'WAVE', '-d', 'LEI16@44100', '-c', '1', 'assets/music/last_ferry.m4a', '${dir.path}/a.wav', //
+      ]);
+      expect(r.exitCode, 0);
+      clip = File('${dir.path}/a.wav').readAsBytesSync().sublist(4096 + 88200 * 20, 4096 + 88200 * 29);
+      dir.deleteSync(recursive: true);
+    });
+    var p = await Phone.start(t, mic: _FileMic(clip));
+    await p.game.perform(_money);
+    await p.game.install(appById['earshot']!);
+    await p.open('/app/earshot');
+    await p.shot('earshot');
+    await p.tap('Tap to\nlisten');
+    for (var i = 0; i < 80 && p.world.songs.isEmpty; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 25)));
+      await t.pump();
+    }
+    await p.settle();
+    expect(p.world.songs.single.str('title'), 'Last Ferry');
+    await p.shot('earshot_found');
+
+    p = await Phone.start(t, mic: _NoMic());
+    await p.game.perform(_money);
+    await p.game.install(appById['earshot']!);
+    await p.open('/app/earshot');
+    await p.tap('Tap to\nlisten');
+    expect(find.textContaining('not allowed'), findsOneWidget);
+  });
+
+  test('reads AudD answers', () {
+    expect(readAnswer('{"status":"success","result":null}'), isNull);
+    expect(readAnswer('{"status":"success","result":{"title":"A","artist":"B"}}'), (title: 'A', artist: 'B'));
+    expect(
+      () => readAnswer('{"status":"error","error":{"error_message":"bad key"}}'),
+      throwsA(isA<NetException>().having((e) => e.message, 'message', contains('bad key'))),
+    );
+    expect(() => readAnswer('<html>'), throwsA(isA<NetException>()));
+  });
+}

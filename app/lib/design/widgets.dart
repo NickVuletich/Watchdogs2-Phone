@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/prefs.dart';
+import 'art.dart';
 import 'tokens.dart';
 
 /// Whether decorative movement is allowed right now.
@@ -755,3 +756,37 @@ String clockText(DateTime t, {required bool h24}) {
 }
 
 String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+/// The row of print filters under a picture.
+class LensStrip extends StatelessWidget {
+  const LensStrip({super.key, required this.value, required this.onPick, this.busy = false});
+  final Lens value;
+  final ValueChanged<Lens> onPick;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.fromLTRB(12, 9, 6, 8),
+    child: Row(
+      children: [
+        for (final l in Lens.values)
+          Semantics(
+            button: true,
+            selected: l == value,
+            child: GestureDetector(
+              onTap: () => onPick(l),
+              child: Container(
+                height: 44,
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                color: l == value ? (busy ? Hue.mute : Hue.paper) : Hue.ink3,
+                child: Text(l.label, style: Type.strong(14, l == value ? Hue.ink : Hue.mute)),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
