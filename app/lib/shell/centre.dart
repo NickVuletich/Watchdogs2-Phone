@@ -205,6 +205,7 @@ class _Quick extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Expanded(
     child: Semantics(
       toggled: on,
+      enabled: true,
       label: label,
       child: GestureDetector(
         onTap: () {

@@ -522,10 +522,13 @@ class _ComposeState extends ConsumerState<_Compose> {
                 top: 6,
                 child: ColoredBox(
                   color: Hue.ink,
-                  child: IconTap(
-                    Icons.close_sharp,
-                    'Remove photo',
-                    onTap: () => setState(() => _photo = null),
+                  child: Semantics(
+                    container: true,
+                    child: IconTap(
+                      Icons.close_sharp,
+                      'Remove photo',
+                      onTap: () => setState(() => _photo = null),
+                    ),
                   ),
                 ),
               ),

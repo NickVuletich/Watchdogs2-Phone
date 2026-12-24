@@ -386,6 +386,7 @@ class _Chip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     toggled: on,
+    enabled: true,
     button: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,

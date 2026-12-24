@@ -242,6 +242,8 @@ class _CityMapState extends ConsumerState<CityMap> {
       Offset project(Spot s) => _world(s, _zoom) - origin;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
+        // Screen readers use the pins, which are buttons.
+        excludeFromSemantics: true,
         onTapUp: (d) => widget.onTap?.call(_spot(d.localPosition + origin, _zoom)),
         onLongPressStart: (d) => widget.onHold?.call(_spot(d.localPosition + origin, _zoom)),
         onScaleStart: widget.still ? null : (_) => _zoomStart = _zoom,

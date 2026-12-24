@@ -766,6 +766,14 @@ String clockText(DateTime t, {required bool h24}) {
   return '${t.hour % 12 == 0 ? 12 : t.hour % 12}:$m';
 }
 
+const weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const months = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+String dayText(DateTime t) => '${months[t.month - 1]} ${t.day}, ${t.year}';
+
 String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// The row of print filters under a picture.

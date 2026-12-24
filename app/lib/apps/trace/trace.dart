@@ -81,19 +81,22 @@ class _TraceAppState extends ConsumerState<TraceApp> with TickerProviderStateMix
       sim: true,
       compact: true,
       actions: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => context.push('/app/swarm'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-            child: Row(
-              children: [
-                if (heat > 1) ...[
-                  Text('heat ${heat.round()}', style: Type.state(12, heat > 80 ? Hue.alert : Hue.mute)),
-                  const SizedBox(width: 10),
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push('/app/swarm'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+              child: Row(
+                children: [
+                  if (heat > 1) ...[
+                    Text('heat ${heat.round()}', style: Type.state(12, heat > 80 ? Hue.alert : Hue.mute)),
+                    const SizedBox(width: 10),
+                  ],
+                  Tag('${w.cycles(now).floor()}/${w.cycleCap.round()} CYC', color: Hue.dusk, solid: true),
                 ],
-                Tag('${w.cycles(now).floor()}/${w.cycleCap.round()} CYC', color: Hue.dusk, solid: true),
-              ],
+              ),
             ),
           ),
         ),
@@ -314,14 +317,17 @@ class _Profile extends ConsumerWidget {
                           Text(e.role, style: Type.body(14, Hue.mute)),
                           const SizedBox(height: 4),
                           if (place != null)
-                            GestureDetector(
-                              onTap: () => context.push('/app/atlas?place=${place.id}'),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.place_sharp, size: 15, color: Hue.tide),
-                                  const SizedBox(width: 4),
-                                  Flexible(child: Text(place.name, style: Type.strong(13.5, Hue.tide))),
-                                ],
+                            Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                onTap: () => context.push('/app/atlas?place=${place.id}'),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.place_sharp, size: 15, color: Hue.tide),
+                                    const SizedBox(width: 4),
+                                    Flexible(child: Text(place.name, style: Type.strong(13.5, Hue.tide))),
+                                  ],
+                                ),
                               ),
                             ),
                         ],

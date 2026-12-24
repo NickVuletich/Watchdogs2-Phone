@@ -261,28 +261,14 @@ class _Sky extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wx = ref.watch(weatherProvider), p = ref.watch(prefsProvider), now = ref.watch(tickProvider);
     String t(double c) => '${(p.celsius ? c : c * 9 / 5 + 32).round()}°';
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    final date = '${days[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
+    final date = '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
     final big = compact ? 64.0 : 96.0;
     final show = wx != null && p.weather;
     // Text sits on moving artwork, so it carries its own dark edge.
     const edge = [Shadow(color: Hue.ink, blurRadius: 10), Shadow(color: Hue.ink, blurRadius: 3)];
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
+      excludeFromSemantics: true,
       onTap: () async {
         final problem = await ref.read(weatherServiceProvider).refresh(force: true);
         if (context.mounted) say(context, problem);

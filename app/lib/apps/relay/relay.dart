@@ -83,7 +83,9 @@ class _RelayAppState extends ConsumerState<RelayApp> {
                 child: LayoutBuilder(
                   builder: (_, box) => Semantics(
                     label: 'Plan of the demo flat',
+                    // Every lamp is also a switch in the list below.
                     child: GestureDetector(
+                      excludeFromSemantics: true,
                       onTapUp: (d) {
                         final i = _Plan.roomAt(d.localPosition, box.biggest);
                         final lamp = things.where((g) => g.room == i && g.kind == 'light').firstOrNull;

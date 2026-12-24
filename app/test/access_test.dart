@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
+import 'package:halftone/core/services/actions.dart';
 
 import 'phone.dart';
 
@@ -26,6 +27,10 @@ void main() {
         final control = f.isButton || f.isToggled != Tristate.none;
         if (control && !off && !d.hasAction(SemanticsAction.tap)) bad.add('$where: "${d.label}" has no tap');
         final lines = d.label.split('\n');
+        // A tap without a role is announced as plain text.
+        final role = control || f.isTextField || f.isLink || f.isSelected != Tristate.none;
+        if (d.hasAction(SemanticsAction.tap) && !role && d.label.isNotEmpty)
+          bad.add('$where: "${d.label}" has no role');
         if (control && lines.length > 1 && lines[0] == lines[1])
           bad.add('$where: "${d.label}" is read twice');
         n.visitChildren((c) {
@@ -40,7 +45,9 @@ void main() {
 
     check('/');
     for (final a in catalogue) {
-      if (!p.world.isInstalled(a.id)) continue;
+      if (!p.world.isInstalled(a.id)) expect(await p.game.install(a), isNull);
+    }
+    for (final a in catalogue) {
       await p.open('/app/${a.id}');
       check(a.id);
     }

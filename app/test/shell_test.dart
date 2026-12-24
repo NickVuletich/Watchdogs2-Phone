@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/core/services/prefs.dart';
 import 'package:halftone/design/art.dart';
 
+import 'package:material_ui/material_ui.dart';
+
 import 'phone.dart';
 
 void main() {
@@ -38,6 +40,23 @@ void main() {
         await p.settle();
       }
     }
+  });
+
+  testWidgets('the keyboard replaces the bottom rail and can be put away', (t) async {
+    final p = await Phone.start(t);
+    await p.open('/app/chorus/new');
+    expect(find.text('Home'), findsOneWidget);
+    await p.tap(find.byType(TextField));
+    t.view.viewInsets = const FakeViewPadding(bottom: 640);
+    addTearDown(t.view.resetViewInsets);
+    await p.settle();
+    expect(find.text('Home'), findsNothing);
+    expect(FocusManager.instance.primaryFocus?.context?.widget, isA<Focus>());
+    bool typing() => t.testTextInput.hasAnyClients;
+    expect(typing(), isTrue);
+    await t.tapAt(const Offset(220, 122));
+    await p.settle();
+    expect(typing(), isFalse);
   });
 
   test('a stopped clock carries on where it was', () {

@@ -64,7 +64,6 @@ class _ScoutAppState extends ConsumerState<ScoutApp> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Panel(
                     padding: EdgeInsets.zero,
-                    label: p.name,
                     onTap: () => context.push('/app/atlas?place=${p.id}'),
                     child: Row(
                       children: [

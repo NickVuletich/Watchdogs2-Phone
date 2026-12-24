@@ -86,7 +86,7 @@ class _RollAppState extends ConsumerState<RollApp> {
               itemCount: shown.length,
               itemBuilder: (_, i) => Semantics(
                 button: true,
-                label: 'Photo from ${shown[i].at.day}/${shown[i].at.month}',
+                label: 'Photo from ${dayText(shown[i].at)}',
                 child: GestureDetector(
                   onTap: () => context.push('/app/roll/${shown[i].id}'),
                   child: Stack(
@@ -178,10 +178,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${t.day}/${t.month}/${t.year}, ${clockText(t, h24: h24)}',
-                        style: Type.strong(15),
-                      ),
+                      Text('${dayText(t)}, ${clockText(t, h24: h24)}', style: Type.strong(15)),
                       Text(
                         [
                           if (p.scene) 'Test scene',

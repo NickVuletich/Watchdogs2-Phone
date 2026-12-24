@@ -19,8 +19,9 @@ import 'art.dart';
 
 typedef _Dest = ({String id, String name, double lat, double lon});
 
-String _placeName(WidgetRef ref, String id) =>
-    placeById[id]?.name ?? ref.read(docsProvider('pins'))[id]?['name'] as String? ?? 'a dropped point';
+String _placeName(WidgetRef ref, String id) => id == 'here'
+    ? 'you'
+    : placeById[id]?.name ?? ref.read(docsProvider('pins'))[id]?['name'] as String? ?? 'a dropped point';
 
 class WheelsApp extends ConsumerStatefulWidget {
   const WheelsApp({super.key, this.vehicle, this.dest, this.lat, this.lon});
@@ -74,12 +75,16 @@ class _WheelsAppState extends ConsumerState<WheelsApp> {
                     child: Row(
                       children: [
                         for (final k in ['All', ...vehicleKinds, 'Saved'])
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _kind = k),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(0, 4, 16, 14),
-                              child: Text(k, style: Type.strong(15, k == _kind ? Hue.brass : Hue.mute)),
+                          Semantics(
+                            button: true,
+                            selected: k == _kind,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => setState(() => _kind = k),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(0, 4, 16, 14),
+                                child: Text(k, style: Type.strong(15, k == _kind ? Hue.brass : Hue.mute)),
+                              ),
                             ),
                           ),
                       ],
@@ -175,7 +180,6 @@ class _Row extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Panel(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        label: v.name,
         onTap: () =>
             sendTo == null ? context.push('/app/wheels/${v.id}') : _confirmSend(context, ref, v, sendTo!),
         child: Row(
@@ -396,7 +400,9 @@ Future<void> _confirmSend(BuildContext context, WidgetRef ref, Vehicle v, _Dest 
       children: [
         Row(
           children: [
-            Expanded(child: Text('${v.name} to ${to.name}', style: Type.display(23))),
+            Expanded(
+              child: Text('${v.name} to ${to.id == 'here' ? 'you' : to.name}', style: Type.display(23)),
+            ),
             const SimTag(),
           ],
         ),
@@ -465,7 +471,8 @@ class _Live extends ConsumerWidget {
             marks: [
               MapMark(
                 end,
-                (_) => PlacePin(_placeName(ref, d.dest), color: Hue.paper, big: true),
+                (_) =>
+                    PlacePin(d.dest == 'here' ? 'You' : _placeName(ref, d.dest), color: Hue.paper, big: true),
                 size: PlacePin.box,
               ),
               if (way != null)

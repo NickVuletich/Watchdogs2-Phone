@@ -26,6 +26,8 @@ class PhoneFrame extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final home = location == '/';
+    // Read here, because the scaffold hides the keyboard from everything inside.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       backgroundColor: Hue.ink,
       resizeToAvoidBottomInset: true,
@@ -41,7 +43,7 @@ class PhoneFrame extends ConsumerWidget {
                     context: context,
                     removeTop: true,
                     removeBottom: true,
-                    child: child,
+                    child: _PutAwayKeyboard(child: child),
                   ),
                 ),
                 if (!home)
@@ -61,11 +63,33 @@ class PhoneFrame extends ConsumerWidget {
               ],
             ),
           ),
-          BottomRail(location: location),
+          // The keyboard replaces the rail.
+          if (!typing) BottomRail(location: location),
         ],
       ),
     );
   }
+}
+
+/// A tap on an empty spot or a drag through the page puts the keyboard away.
+class _PutAwayKeyboard extends StatelessWidget {
+  const _PutAwayKeyboard({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => NotificationListener<ScrollStartNotification>(
+    onNotification: (n) {
+      final inField = n.context?.findAncestorWidgetOfExactType<EditableText>() != null;
+      if (n.dragDetails != null && !inField) FocusManager.instance.primaryFocus?.unfocus();
+      return false;
+    },
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      excludeFromSemantics: true,
+      onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+      child: child,
+    ),
+  );
 }
 
 void goBack(BuildContext context) => context.canPop() ? context.pop() : context.go('/');
@@ -286,6 +310,8 @@ class _Progress extends ConsumerWidget {
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      // The status rail above already offers this as a button.
+      excludeFromSemantics: true,
       onTap: () => showCentre(context),
       child: Container(
         color: Hue.ink,
@@ -336,8 +362,6 @@ class BottomRail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    // The keyboard replaces the rail.
-    if (MediaQuery.viewInsetsOf(context).bottom > 0) return const SizedBox();
     final home = location == '/';
     final editing = ref.watch(editingProvider);
     final parts = Uri.parse(location).pathSegments;
@@ -394,7 +418,13 @@ class BottomRail extends ConsumerWidget {
           : Row(
               children: [
                 side('Back', Icons.arrow_back_sharp, () => goBack(context)),
-                if (app != null) AppIcon(app.id, size: 26),
+                if (app != null)
+                  // Paper icons need ink behind them to show on the paper rail.
+                  Container(
+                    color: app.color == Hue.paper ? Hue.ink : null,
+                    padding: const EdgeInsets.all(4),
+                    child: AppIcon(app.id, size: 26),
+                  ),
                 side('Home', Icons.apps_sharp, () => context.go('/'), right: true),
               ],
             ),
