@@ -38,7 +38,7 @@
 
 ## Version 0.2 in the simulator
 
-iPhone 17 Pro Max, iOS 26.5, 24 December 2026. A separate test copy of the app with its own save was used, and has been removed again. The Halftone app already on that simulator, with your progress, was not opened or updated.
+iPhone 17 Pro Max, iOS 26.5, 24 December 2026. A separate test copy of the app with its own save was used, and has been removed again. Afterwards the Halftone app already on that simulator was updated from 0.1 to 0.2. All 51 saved events and every setting were still there; only the weather had refreshed.
 
 - **Looked at:** all 13 apps and the pages Targets, Circuits, Awards, Botnet and City feed, 24 screens. See [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md).
 - **Used:** map zoom, drag and whole city. Tree zoom, drag and an unlock. A vehicle bought and sent. A ride from pickup to receipt. Photos with three filters, which finished two challenges. A lesson question. Both home pages.
