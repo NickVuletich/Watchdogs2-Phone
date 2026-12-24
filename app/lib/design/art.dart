@@ -68,6 +68,10 @@ class ArtClock extends ValueNotifier<double> {
 /// The camera and photo filters.
 enum Lens {
   none('Plain', 0),
+  golden('Golden', 7),
+  fog('Fog', 8),
+  noir('Noir', 6),
+  neon('Neon', 9),
   halftone('Halftone', 1),
   xerox('Xerox', 2),
   duotone('Duotone', 3),

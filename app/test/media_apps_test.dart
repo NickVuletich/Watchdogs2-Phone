@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Rect;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,8 @@ import 'package:halftone/core/services/audio.dart';
 import 'package:halftone/core/services/net.dart';
 import 'package:halftone/core/services/photos.dart';
 import 'package:halftone/design/art.dart';
+import 'package:halftone/design/develop.dart';
+import 'package:halftone/design/lens_strip.dart';
 import 'package:halftone/design/widgets.dart';
 
 import 'phone.dart';
@@ -65,14 +68,56 @@ void main() {
     await p.open('/app/roll');
     await p.settle();
     await p.shot('roll');
+    // A long press starts picking, further taps add to it.
+    final tiles = find.bySemanticsLabel(RegExp('^Photo from'));
+    await t.longPress(tiles.at(0));
+    await p.settle();
+    await p.tap(tiles.at(1));
+    expect(find.text('2 photos picked'), findsOneWidget);
+    await p.shot('roll_pick');
+    await p.tap('Favourite');
+    expect(find.text('2 photos picked'), findsNothing);
+    await p.tap('Favourites');
+    expect(tiles, findsNWidgets(2));
+    await p.tap('Albums');
+    await p.tap('Edited');
+    await p.shot('roll_album');
+    await p.tap(find.bySemanticsLabel('All albums'));
+    await p.tap('All 3');
     final last = p.container.read(photosProvider).first;
     await p.open('/app/roll/${last.id}');
-    await t.runAsync(() => p.container.read(photoServiceProvider).relens(last, Lens.blueprint));
+    await t.runAsync(
+      () => p.container
+          .read(photoServiceProvider)
+          .develop(last, Lens.blueprint, const Edit(light: .2, turn: 1)),
+    );
     await p.settle();
     photos = p.container.read(photosProvider);
     expect(photos.first.lens, Lens.blueprint);
     expect(photos.first.raw, last.file, reason: 'the untouched picture is kept');
     await p.shot('roll_one');
+    // The editor: a filter, less of it, a turn, and back out with a save.
+    await p.tap('Edit');
+    for (var i = 0; i < 20 && find.byType(LensStrip).evaluate().isEmpty; i++) {
+      await p.settle(60);
+    }
+    await p.shot('roll_edit');
+    await p.tap('Adjust');
+    await t.drag(find.textContaining('Light +'), const Offset(-60, 0));
+    await p.settle();
+    await p.shot('roll_adjust');
+    await p.tap('Crop');
+    await p.tap('1:1');
+    await p.shot('roll_crop');
+    await p.tap('Save');
+    for (var i = 0; i < 40 && find.text('Straighten 0.0°').evaluate().isNotEmpty; i++) {
+      await p.settle(60);
+    }
+    await p.settle();
+    final now = p.container.read(photosProvider).first;
+    expect(now.edit.light, greaterThan(.2));
+    expect(now.edit.crop, isNot(const Rect.fromLTWH(0, 0, 1, 1)));
+    expect(now.raw, last.file, reason: 'still the untouched picture');
     // Through the buttons: the game's queue only moves while frames are pumped.
     await p.tap('Delete');
     await p.hold(find.byType(HoldButton));

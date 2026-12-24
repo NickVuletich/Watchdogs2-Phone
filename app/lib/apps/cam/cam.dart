@@ -13,10 +13,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/content/places.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/files.dart';
+import '../../core/services/motion.dart';
 import '../../core/services/photos.dart';
 import '../../core/services/position.dart';
 import '../../core/services/prefs.dart';
 import '../../design/art.dart';
+import '../../design/develop.dart';
 import '../../design/lens_strip.dart';
 import '../../design/look.dart';
 import '../../design/pictures.dart';
@@ -27,6 +29,18 @@ import '../../design/widgets.dart';
 final camerasProvider = Provider<Future<List<CameraDescription>> Function()>((_) => availableCameras);
 
 enum _Way { loading, live, scene, denied }
+
+/// The shape of the photo. The camera always takes the whole picture, and the
+/// rest can be brought back in Gallery.
+enum _Shape {
+  classic('Photo', 3 / 4),
+  square('Square', 1),
+  tall('Tall', 9 / 16);
+
+  const _Shape(this.label, this.aspect);
+  final String label;
+  final double aspect;
+}
 
 class CamApp extends ConsumerStatefulWidget {
   const CamApp({super.key, this.lens});
@@ -53,6 +67,17 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   bool _opening = false;
   int _timer = 0;
   Offset? _focus;
+  var _shape = _Shape.classic;
+
+  /// Brighter or darker than the camera thinks, in stops.
+  double _bright = 0, _brightMin = 0, _brightMax = 0;
+
+  /// The name of a filter that was just swiped to, and the last photo on its
+  /// way into the corner.
+  bool _named = false;
+  Timer? _nameTimer;
+  Offset? _dragged;
+  (int, Uint8List)? _flying;
   final _sceneKey = GlobalKey();
 
   int _nearest() {
@@ -76,6 +101,8 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _nameTimer?.cancel();
+    _focusTimer?.cancel();
     unawaited(_c?.dispose());
     super.dispose();
   }
@@ -122,6 +149,7 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     try {
       await c.initialize();
       final (a, b) = (await c.getMinZoomLevel(), await c.getMaxZoomLevel());
+      final (dark, bright) = (await c.getMinExposureOffset(), await c.getMaxExposureOffset());
       if (!mounted) return await c.dispose();
       setState(() {
         _c = c;
@@ -129,6 +157,9 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
         _min = a;
         _max = math.min(b, 10);
         _zoom = 1.0.clamp(a, b);
+        _bright = 0;
+        _brightMin = math.max(dark, -2);
+        _brightMax = math.min(bright, 2);
         _way = _Way.live;
       });
       await _setFlash(_flash);
@@ -178,8 +209,41 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     } on CameraException {
       // Front cameras often have fixed focus.
     }
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (mounted && _focus == p) setState(() => _focus = null);
+    _dimLater(p);
+  }
+
+  /// The focus mark stays while the light is being set, then goes.
+  Timer? _focusTimer;
+  void _dimLater(Offset? p) {
+    _focusTimer?.cancel();
+    _focusTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _focus = null);
+    });
+  }
+
+  Future<void> _setBright(double v) async {
+    final b = v.clamp(_brightMin, _brightMax);
+    if ((b * 4).truncate() != (_bright * 4).truncate()) ref.tick();
+    setState(() => _bright = b);
+    _dimLater(_focus);
+    try {
+      await _c?.setExposureOffset(b);
+    } on CameraException {
+      // The camera keeps the light it had.
+    }
+  }
+
+  void _step(int by) {
+    final i = (_lens.index + by) % Lens.values.length;
+    ref.tick();
+    _nameTimer?.cancel();
+    setState(() {
+      _lens = Lens.values[i];
+      _named = true;
+    });
+    _nameTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => _named = false);
+    });
   }
 
   Future<void> _shoot() async {
@@ -204,8 +268,21 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
         bytes = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
         image.dispose();
       }
-      if (mounted) setState(() => _blink = false);
-      await ref.read(photoServiceProvider).add(bytes, _lens, scene: _way == _Way.scene);
+      final still = !mounted || MediaQuery.disableAnimationsOf(context);
+      if (mounted) {
+        setState(() {
+          _blink = false;
+          if (!still) _flying = ((_flying?.$1 ?? 0) + 1, bytes);
+        });
+      }
+      await ref
+          .read(photoServiceProvider)
+          .add(
+            bytes,
+            _lens,
+            scene: _way == _Way.scene,
+            edit: Edit(crop: await _cropFor(bytes)),
+          );
     } on Object {
       if (mounted) say(context, 'That photo was not saved. Check the free space on this phone');
     } finally {
@@ -219,6 +296,18 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   }
 
   Inks get _inks => Inks.all[ref.watch(prefsProvider).inks.clamp(0, Inks.all.length - 1)];
+
+  /// The middle of the picture in the chosen shape. A photo taken with the
+  /// phone on its side keeps the shape on its side too.
+  Future<Rect> _cropFor(Uint8List bytes) async {
+    if (_shape == _Shape.classic) return const Rect.fromLTWH(0, 0, 1, 1);
+    final d = await ui.ImageDescriptor.encoded(await ui.ImmutableBuffer.fromUint8List(bytes));
+    final own = d.width / d.height;
+    d.dispose();
+    final want = own > 1 ? 1 / _shape.aspect : _shape.aspect;
+    final w = math.min(1.0, want / own), h = math.min(1.0, own / want);
+    return Rect.fromLTWH((1 - w) / 2, (1 - h) / 2, w, h);
+  }
 
   /// What the camera sees, without a filter.
   Widget _view() {
@@ -239,57 +328,87 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), on = _way == _Way.live || _way == _Way.scene;
+    final still = MediaQuery.disableAnimationsOf(context);
     return ColoredBox(
       color: l.ground,
-      child: Column(
-        children: [
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-              child: Center(
-                child: AspectRatio(
-                  aspectRatio: 3 / 4,
-                  child: ClipRRect(borderRadius: BorderRadius.circular(l.radius), child: _finder()),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Short phones have no room for a row of their own.
+          final roomy = box.maxHeight > 640;
+          return Stack(
+            children: [
+              _page(l, on, still, roomy),
+              if (_flying case (final n, final bytes))
+                Positioned.fill(
+                  child: IgnorePointer(child: _Flight(bytes, _lens, _inks, _shape.aspect, key: ValueKey(n))),
                 ),
-              ),
-            ),
-          ),
-          if (on)
-            LensStrip(
-              value: _lens,
-              inks: _inks,
-              sample: (_) => _view(),
-              onPick: (l) {
-                ref.tick();
-                setState(() => _lens = l);
-              },
-            )
-          else
-            const SizedBox(height: 82),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
-            child: Row(
-              children: [
-                const _Last(),
-                Expanded(
-                  child: Center(
-                    child: _Shutter(busy: _busy, onTap: on ? _shoot : null),
-                  ),
-                ),
-                IconTap(
-                  _way == _Way.scene ? Icons.style_sharp : Icons.cameraswitch_sharp,
-                  _way == _Way.scene ? 'Next test scene' : 'Switch camera',
-                  size: 28,
-                  fill: l.raised,
-                  onTap: _busy ? null : _flip,
-                ),
-              ],
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
+
+  Widget _page(Look l, bool on, bool still, bool roomy) => Column(
+    children: [
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+          child: Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: _shape.aspect),
+              duration: Duration(milliseconds: still ? 0 : 260),
+              curve: Curves.easeOutCubic,
+              builder: (_, a, child) => AspectRatio(aspectRatio: a, child: child),
+              child: ClipRRect(borderRadius: BorderRadius.circular(l.radius), child: _finder()),
+            ),
+          ),
+        ),
+      ),
+      if (on)
+        LensStrip(
+          value: _lens,
+          inks: _inks,
+          sample: (_) => _view(),
+          onPick: (l) {
+            ref.tick();
+            setState(() => _lens = l);
+          },
+        )
+      else
+        const SizedBox(height: 82),
+      if (roomy)
+        _Shapes(
+          _shape,
+          on
+              ? (s) {
+                  ref.tick();
+                  setState(() => _shape = s);
+                }
+              : null,
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(26, 4, 26, 16),
+        child: Row(
+          children: [
+            const _Last(),
+            Expanded(
+              child: Center(
+                child: _Shutter(busy: _busy, onTap: on ? _shoot : null),
+              ),
+            ),
+            IconTap(
+              _way == _Way.scene ? Icons.style_sharp : Icons.cameraswitch_sharp,
+              _way == _Way.scene ? 'Next test scene' : 'Switch camera',
+              size: 28,
+              fill: l.raised,
+              onTap: _busy ? null : _flip,
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
 
   Widget _finder() {
     final l = Look.of(context);
@@ -315,15 +434,34 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
         view = Filtered(_lens, _inks, child: view);
         return GestureDetector(
           onTapUp: (d) => unawaited(_focusAt(d.localPosition, box.biggest)),
-          onScaleStart: (_) => _pinch = _zoom,
+          onScaleStart: (_) {
+            _pinch = _zoom;
+            _dragged = Offset.zero;
+          },
           onScaleUpdate: (d) {
-            if (d.pointerCount > 1 && _way == _Way.live) unawaited(_setZoom(_pinch * d.scale));
+            if (d.pointerCount > 1) {
+              _dragged = null;
+              if (_way == _Way.live) unawaited(_setZoom(_pinch * d.scale));
+              return;
+            }
+            if (_dragged case final far?) {
+              _dragged = far + d.focalPointDelta;
+              // Up and down after a tap sets the light.
+              if (_focus != null && _brightMax > _brightMin && far.dx.abs() < 24) {
+                unawaited(_setBright(_bright - d.focalPointDelta.dy / 90));
+              }
+            }
+          },
+          onScaleEnd: (_) {
+            final d = _dragged ?? Offset.zero;
+            if (d.dx.abs() > 46 && d.dx.abs() > d.dy.abs() * 1.6) _step(d.dx < 0 ? 1 : -1);
           },
           child: Stack(
             fit: StackFit.expand,
             children: [
               ClipRect(child: view),
               if (_grid) const IgnorePointer(child: CustomPaint(painter: _GridPainter())),
+              if (_grid) const IgnorePointer(child: _Level()),
               if (_focus case final f?)
                 Positioned(
                   left: f.dx - 36,
@@ -346,7 +484,25 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
+              if (_focus case final f? when _brightMax > _brightMin)
+                Positioned(
+                  left: f.dx > box.maxWidth - 110 ? f.dx - 76 : f.dx + 46,
+                  top: f.dy - 60,
+                  child: IgnorePointer(child: _Sun(_bright, _brightMin, _brightMax, l.accent)),
+                ),
               Positioned(left: 0, right: 0, top: 0, child: _tools(l)),
+              IgnorePointer(
+                child: Center(
+                  child: AnimatedOpacity(
+                    opacity: _named ? 1 : 0,
+                    duration: Duration(milliseconds: _named ? 80 : 320),
+                    child: Text(
+                      _lens.label,
+                      style: l.title(44).copyWith(shadows: const [Shadow(blurRadius: 20)]),
+                    ),
+                  ),
+                ),
+              ),
               if (_blink) const ColoredBox(color: Colors.black),
               if (_count > 0)
                 Center(
@@ -576,6 +732,143 @@ class _Last extends ConsumerWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The words under the filters that choose the shape of the photo.
+class _Shapes extends StatelessWidget {
+  const _Shapes(this.value, this.onPick);
+  final _Shape value;
+  final ValueChanged<_Shape>? onPick;
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final s in _Shape.values)
+          Semantics(
+            container: true,
+            button: true,
+            selected: s == value,
+            label: '${s.label} shape',
+            excludeSemantics: true,
+            onTap: onPick == null ? null : () => onPick!(s),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onPick == null ? null : () => onPick!(s),
+              child: Container(
+                height: 46,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 140),
+                  style: l.strong(15, s == value ? l.accent : l.mute),
+                  child: Text(
+                    s.label,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The photo that was just taken, on its way into the corner.
+class _Flight extends StatelessWidget {
+  const _Flight(this.bytes, this.lens, this.inks, this.aspect, {super.key});
+  final Uint8List bytes;
+  final Lens lens;
+  final Inks inks;
+  final double aspect;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final from = Rect.fromCenter(
+        center: Offset(box.maxWidth / 2, box.maxHeight * .36),
+        width: box.maxWidth - 12,
+        height: (box.maxWidth - 12) / aspect,
+      );
+      final to = Rect.fromLTWH(26, box.maxHeight - 16 - 68, 56, 56);
+      final picture = Filtered(
+        lens,
+        inks,
+        child: Image.memory(bytes, fit: BoxFit.cover, cacheWidth: 600, gaplessPlayback: true),
+      );
+      return TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 520),
+        builder: (_, v, child) {
+          if (v == 1) return const SizedBox();
+          final k = Curves.easeInOutCubic.transform(v), r = Rect.lerp(from, to, k)!;
+          return Stack(
+            children: [
+              Positioned.fromRect(
+                rect: r,
+                child: Opacity(
+                  opacity: v < .8 ? 1 : (1 - v) * 5,
+                  child: ClipRRect(borderRadius: BorderRadius.circular(14), child: child),
+                ),
+              ),
+            ],
+          );
+        },
+        child: picture,
+      );
+    },
+  );
+}
+
+/// The light, as a sun on a short rail.
+class _Sun extends StatelessWidget {
+  const _Sun(this.v, this.min, this.max, this.color);
+  final double v, min, max;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 30,
+    height: 120,
+    child: Stack(
+      alignment: Alignment.topCenter,
+      children: [
+        Center(child: Container(width: 2, height: 120, color: color.withValues(alpha: .7))),
+        Positioned(
+          top: (1 - (v - min) / (max - min)) * 90,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(color: Color(0x99000000), shape: BoxShape.circle),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Icon(Icons.wb_sunny_sharp, size: 24, color: color),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A line that lies still while the phone leans, and lights up when level.
+class _Level extends ConsumerWidget {
+  const _Level();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final g = ref.watch(gravityProvider).value, lean = g == null ? null : leanOf(g);
+    if (lean == null || lean.abs() > .5) return const SizedBox();
+    final straight = lean.abs() < .012;
+    return Center(
+      child: Transform.rotate(
+        angle: straight ? 0 : lean,
+        child: Container(
+          width: 130,
+          height: straight ? 3 : 2,
+          color: straight ? Look.of(context).accent : Hue.paper,
         ),
       ),
     );

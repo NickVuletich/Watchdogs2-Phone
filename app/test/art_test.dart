@@ -11,7 +11,7 @@ void main() {
   testWidgets('photo filters draw', (t) async {
     await t.runAsync(Shaders.load);
     expect(Shaders.lens, isNotNull);
-    t.view.physicalSize = const Size(1200, 200);
+    t.view.physicalSize = const Size(2000, 200);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final key = GlobalKey();
@@ -49,7 +49,7 @@ void main() {
         final colours = <int>{};
         final x0 = i * 200;
         for (var k = 0; k < 900; k++) {
-          colours.add(raw.getUint32((((k * 7) % 200) * 1200 + x0 + (k * 13) % 200) * 4));
+          colours.add(raw.getUint32((((k * 7) % 200) * 2000 + x0 + (k * 13) % 200) * 4));
         }
         expect(colours.length, greaterThan(1), reason: 'tile $i is flat');
       }

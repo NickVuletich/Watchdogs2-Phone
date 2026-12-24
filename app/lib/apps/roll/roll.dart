@@ -14,9 +14,9 @@ import '../../core/services/files.dart';
 import '../../core/services/photos.dart';
 import '../../core/services/prefs.dart';
 import '../../design/art.dart';
-import '../../design/lens_strip.dart';
 import '../../design/look.dart';
 import '../../design/widgets.dart';
+import 'editor.dart';
 
 class RollApp extends ConsumerStatefulWidget {
   const RollApp({super.key, this.photo});
@@ -28,6 +28,10 @@ class RollApp extends ConsumerStatefulWidget {
 class _RollAppState extends ConsumerState<RollApp> {
   int _tab = 0;
   bool _busy = false;
+  _Album? _album;
+
+  /// Photos picked by hand. Null while nothing is being picked.
+  Set<String>? _picked;
 
   Future<void> _import() async {
     setState(() => _busy = true);
@@ -48,18 +52,108 @@ class _RollAppState extends ConsumerState<RollApp> {
     if (n > 0) say(context, n == 1 ? 'One picture added' : '$n pictures added');
   }
 
+  void _stopPicking() => setState(() => _picked = null);
+
+  void _pick(Photo p) {
+    ref.tick();
+    setState(() {
+      final now = {...?_picked};
+      now.contains(p.id) ? now.remove(p.id) : now.add(p.id);
+      _picked = now.isEmpty ? null : now;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context), all = ref.watch(photosProvider);
     final start = all.indexWhere((p) => p.id == widget.photo);
     if (start >= 0) return Themed(look: _dark, child: _Viewer(start));
+    final album = _album;
     final shown = switch (_tab) {
-      1 => all.where((p) => p.favourite).toList(),
-      2 => all.where((p) => p.lens != Lens.none).toList(),
+      1 when album != null => all.where(album.holds).toList(),
+      2 => all.where((p) => p.favourite).toList(),
       _ => all,
     };
+    final picked = _picked;
+    return PopScope(
+      canPop: picked == null && (album == null || _tab != 1),
+      onPopInvokedWithResult: (did, _) {
+        if (did) return;
+        setState(() => picked != null ? _picked = null : _album = null);
+      },
+      child: Stack(
+        children: [
+          AppPage(
+            title: 'Gallery',
+            actions: [
+              if (_busy)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox.square(
+                    dimension: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.6, color: l.mute),
+                  ),
+                )
+              else
+                IconTap(Icons.add_photo_alternate_sharp, 'Add from this phone', onTap: _import),
+              IconTap(Icons.photo_camera_sharp, 'Open Camera', onTap: () => context.push('/app/cam')),
+            ],
+            tabs: ['All ${all.length}', 'Albums', 'Favourites'],
+            tab: _tab,
+            onTab: (i) => setState(() {
+              _tab = i;
+              _album = null;
+              _picked = null;
+            }),
+            child: AnimatedSwitcher(
+              duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
+              layoutBuilder: (now, old) =>
+                  Stack(alignment: Alignment.topCenter, fit: StackFit.expand, children: [...old, ?now]),
+              child: KeyedSubtree(key: ValueKey((_tab, album?.name)), child: _body(l, all, shown, album)),
+            ),
+          ),
+          if (picked != null) Positioned(left: 0, right: 0, bottom: 0, child: _PickBar(this, picked)),
+        ],
+      ),
+    );
+  }
+
+  Widget _body(Look l, List<Photo> all, List<Photo> shown, _Album? album) {
+    if (all.isNotEmpty && _tab == 1 && album == null) {
+      return _Albums(all, (a) => setState(() => _album = a));
+    }
+    if (shown.isEmpty) {
+      return Column(
+        children: [
+          const SizedBox(height: 34),
+          SizedBox(height: 180, width: 240, child: CustomPaint(painter: _FramesPainter(l))),
+          Expanded(
+            child: Empty(
+              all.isEmpty ? 'No photos yet' : 'Nothing here yet',
+              all.isEmpty
+                  ? 'Photos you take in Camera are kept here, on this phone only.'
+                  : 'Tap the star on a photo to keep it here.',
+              action: all.isEmpty ? 'Take a photo' : null,
+              onAction: () => context.push('/app/cam'),
+            ),
+          ),
+        ],
+      );
+    }
     // One row of the album: a day's title, or up to three photos.
-    final rows = <Widget>[];
+    final rows = <Widget>[
+      if (album != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 20, 0),
+          child: Row(
+            children: [
+              IconTap(Icons.arrow_back_sharp, 'All albums', onTap: () => setState(() => _album = null)),
+              Expanded(child: Text(album.name, style: l.title(23))),
+              Text('${shown.length}', style: l.small(15)),
+            ],
+          ),
+        ),
+    ];
     final days = <String, List<Photo>>{};
     for (final p in shown) {
       (days[dayText(p.at.toLocal())] ??= []).add(p);
@@ -70,42 +164,240 @@ class _RollAppState extends ConsumerState<RollApp> {
       while (i < day.length) {
         final left = day.length - i;
         final take = left == 2 || left == 4 ? 2 : math.min(left, 3);
-        rows.add(_Tiles(day.sublist(i, i + take), way: take < 3 ? 0 : turn++ % 3));
+        rows.add(_Tiles(day.sublist(i, i + take), way: take < 3 ? 0 : turn++ % 3, of: this));
         i += take;
       }
     }
-    return AppPage(
-      title: 'Gallery',
-      actions: [
-        IconTap(Icons.add_photo_alternate_sharp, 'Add from this phone', onTap: _busy ? null : _import),
-        IconTap(Icons.photo_camera_sharp, 'Open Camera', onTap: () => context.push('/app/cam')),
-      ],
-      tabs: ['All ${all.length}', 'Favourites', 'Printed'],
-      tab: _tab,
-      onTab: (i) => setState(() => _tab = i),
-      child: shown.isEmpty
-          ? Column(
-              children: [
-                const SizedBox(height: 34),
-                SizedBox(height: 180, width: 240, child: CustomPaint(painter: _FramesPainter(l))),
-                Expanded(
-                  child: Empty(
-                    all.isEmpty ? 'No photos yet' : 'Nothing here yet',
-                    all.isEmpty
-                        ? 'Photos you take in Camera are kept here, on this phone only.'
-                        : 'Mark a favourite or add a print filter to see it here.',
-                    action: all.isEmpty ? 'Take a photo' : null,
-                    onAction: () => context.push('/app/cam'),
-                  ),
-                ),
-              ],
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.only(bottom: 24),
-              itemCount: rows.length,
-              itemBuilder: (_, i) => rows[i],
-            ),
+    return ListView.builder(
+      padding: EdgeInsets.only(bottom: _picked == null ? 24 : 110),
+      itemCount: rows.length,
+      itemBuilder: (_, i) => rows[i],
     );
+  }
+}
+
+/// Photos that belong together. Made from what is known about them.
+class _Album {
+  const _Album(this.name, this.holds);
+  final String name;
+  final bool Function(Photo) holds;
+}
+
+class _Albums extends ConsumerWidget {
+  const _Albums(this.all, this.onOpen);
+  final List<Photo> all;
+  final ValueChanged<_Album> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context), files = ref.watch(filesProvider);
+    final albums = [
+      _Album('Edited', (p) => p.edited),
+      _Album('Added from this phone', (p) => p.imported),
+      for (final id in {for (final p in all) ?p.place})
+        if (placeById[id] case final place?) _Album(place.name, (p) => p.place == id),
+    ].where((a) => all.any(a.holds)).toList();
+    if (albums.isEmpty) {
+      return const Empty(
+        'No albums yet',
+        'Albums appear by themselves, from the places and the edits of your photos.',
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, box) {
+        final cols = math.max(2, box.maxWidth ~/ 220), w = (box.maxWidth - 40 - 14 * (cols - 1)) / cols;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          child: Wrap(
+            spacing: 14,
+            runSpacing: 20,
+            children: [
+              for (final a in albums)
+                Builder(
+                  builder: (context) {
+                    final inside = all.where(a.holds).toList();
+                    return Semantics(
+                      container: true,
+                      button: true,
+                      label: '${a.name}, ${inside.length} photos',
+                      excludeSemantics: true,
+                      onTap: () => onOpen(a),
+                      child: GestureDetector(
+                        onTap: () {
+                          ref.tick();
+                          onOpen(a);
+                        },
+                        child: SizedBox(
+                          width: w,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // The newest photo on top of a small pile.
+                              SizedBox(
+                                height: w,
+                                child: Stack(
+                                  children: [
+                                    if (inside.length > 1)
+                                      Positioned.fill(
+                                        child: Transform.rotate(
+                                          angle: .045,
+                                          child: _print(l, files.of(inside[1]), .82),
+                                        ),
+                                      ),
+                                    Positioned.fill(
+                                      child: Transform.rotate(
+                                        angle: inside.length > 1 ? -.02 : 0,
+                                        child: _print(l, files.of(inside.first), .9),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(a.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: l.strong(16)),
+                              Text(
+                                inside.length == 1 ? '1 photo' : '${inside.length} photos',
+                                style: l.small(13.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _print(Look l, File f, double k) => FractionallySizedBox(
+    widthFactor: k,
+    heightFactor: k,
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: l.surface,
+        boxShadow: const [BoxShadow(color: Color(0x38000000), blurRadius: 12, offset: Offset(0, 4))],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(6),
+        child: Image.file(
+          f,
+          fit: BoxFit.cover,
+          cacheWidth: 500,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => ColoredBox(color: l.raised),
+        ),
+      ),
+    ),
+  );
+}
+
+/// What can be done with several photos at once.
+class _PickBar extends ConsumerWidget {
+  const _PickBar(this.page, this.ids);
+  final _RollAppState page;
+  final Set<String> ids;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context);
+    final photos = ref.watch(photosProvider).where((p) => ids.contains(p.id)).toList();
+    final done = page._stopPicking;
+    return Themed(
+      look: _dark,
+      child: Material(
+        color: const Color(0xFF17171A),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 6, 8, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  IconTap(Icons.close_sharp, 'Stop picking', color: Colors.white, onTap: done),
+                  Expanded(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        photos.length == 1 ? '1 photo picked' : '${photos.length} photos picked',
+                        style: l.strong(15.5, Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  _Do(Icons.star_sharp, 'Favourite', () async {
+                    for (final p in photos.where((p) => !p.favourite)) {
+                      await ref.read(photoServiceProvider).favourite(p);
+                    }
+                    done();
+                  }),
+                  _Do(Icons.ios_share_sharp, 'Share', () => shareFiles(context, ref, photos)),
+                  _Do(Icons.save_alt_sharp, 'Save', () async {
+                    await saveToLibrary(context, ref, photos);
+                    done();
+                  }),
+                  _Do(Icons.delete_sharp, 'Delete', () async {
+                    final n = photos.length;
+                    if (!await confirm(
+                      context,
+                      n == 1 ? 'Delete this photo?' : 'Delete $n photos?',
+                      'They are only stored here. They cannot be brought back.',
+                      'Delete',
+                    )) {
+                      return;
+                    }
+                    for (final p in photos) {
+                      await ref.read(photoServiceProvider).remove(p);
+                    }
+                    done();
+                  }),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> saveToLibrary(BuildContext context, WidgetRef ref, List<Photo> photos) async {
+  try {
+    if (!await Gal.requestPermission()) {
+      if (context.mounted) say(context, 'Photos are not allowed. You can change that in the system settings');
+      return;
+    }
+    for (final p in photos) {
+      await Gal.putImage(ref.read(filesProvider).of(p).path);
+    }
+    if (context.mounted) {
+      say(
+        context,
+        photos.length == 1 ? 'Saved to your photo library' : '${photos.length} photos saved to your library',
+      );
+    }
+  } on Object {
+    if (context.mounted) say(context, 'The photo library did not accept it');
+  }
+}
+
+Future<void> shareFiles(BuildContext context, WidgetRef ref, List<Photo> photos) async {
+  final box = context.findRenderObject()! as RenderBox;
+  try {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [for (final p in photos) XFile(ref.read(filesProvider).of(p).path)],
+        sharePositionOrigin: box.localToGlobal(Offset.zero) & Size(box.size.width, 80),
+      ),
+    );
+  } on Object {
+    if (context.mounted) say(context, 'Sharing is not available here');
   }
 }
 
@@ -184,8 +476,9 @@ class _Day extends StatelessWidget {
 
 /// Up to three photos in one row. [way] says where the large one is.
 class _Tiles extends StatelessWidget {
-  const _Tiles(this.photos, {required this.way});
+  const _Tiles(this.photos, {required this.way, required this.of});
   final List<Photo> photos;
+  final _RollAppState of;
   final int way;
 
   @override
@@ -195,7 +488,7 @@ class _Tiles extends StatelessWidget {
       builder: (context, box) {
         const gap = 3.0;
         final w = box.maxWidth;
-        if (photos.length == 1) return SizedBox(height: w * .75, child: _Tile(photos.first));
+        if (photos.length == 1) return SizedBox(height: w * .75, child: _Tile(photos.first, of));
         if (photos.length == 2 || way == 2) {
           final n = photos.length, side = (w - gap * (n - 1)) / n;
           return SizedBox(
@@ -204,7 +497,7 @@ class _Tiles extends StatelessWidget {
               children: [
                 for (final (i, p) in photos.indexed) ...[
                   if (i > 0) const SizedBox(width: gap),
-                  Expanded(child: _Tile(p)),
+                  Expanded(child: _Tile(p, of)),
                 ],
               ],
             ),
@@ -215,13 +508,13 @@ class _Tiles extends StatelessWidget {
           width: small,
           child: Column(
             children: [
-              Expanded(child: _Tile(photos[1])),
+              Expanded(child: _Tile(photos[1], of)),
               const SizedBox(height: gap),
-              Expanded(child: _Tile(photos[2])),
+              Expanded(child: _Tile(photos[2], of)),
             ],
           ),
         );
-        final one = SizedBox(width: big, child: _Tile(photos[0]));
+        final one = SizedBox(width: big, child: _Tile(photos[0], of));
         return SizedBox(
           height: big,
           child: Row(
@@ -236,30 +529,62 @@ class _Tiles extends StatelessWidget {
 }
 
 class _Tile extends ConsumerWidget {
-  const _Tile(this.p);
+  const _Tile(this.p, this.page);
   final Photo p;
+  final _RollAppState page;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = Look.of(context);
+    final l = Look.of(context), picking = page._picked, on = picking?.contains(p.id) ?? false;
+    void open() => picking == null ? context.push('/app/roll/${p.id}') : page._pick(p);
     return Semantics(
       container: true,
       button: true,
+      selected: picking == null ? null : on,
+      onTap: open,
+      onLongPress: () => page._pick(p),
       label: 'Photo from ${dayText(p.at)}${p.favourite ? ', favourite' : ''}',
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => context.push('/app/roll/${p.id}'),
+        onTap: open,
+        onLongPress: () => page._pick(p),
         child: Stack(
           fit: StackFit.expand,
           children: [
             ColoredBox(
               color: l.raised,
-              child: Image.file(
-                ref.watch(filesProvider).of(p),
-                fit: BoxFit.cover,
-                cacheWidth: 800,
-                errorBuilder: (_, _, _) => Icon(Icons.broken_image_sharp, color: l.mute),
+              child: AnimatedPadding(
+                duration: const Duration(milliseconds: 140),
+                padding: EdgeInsets.all(on ? 9 : 0),
+                child: Image.file(
+                  ref.watch(filesProvider).of(p),
+                  fit: BoxFit.cover,
+                  cacheWidth: 800,
+                  frameBuilder: (_, child, frame, now) => now
+                      ? child
+                      : AnimatedOpacity(
+                          opacity: frame == null ? 0 : 1,
+                          duration: const Duration(milliseconds: 180),
+                          child: child,
+                        ),
+                  errorBuilder: (_, _, _) => Icon(Icons.broken_image_sharp, color: l.mute),
+                ),
               ),
             ),
+            if (picking != null)
+              Positioned(
+                left: 8,
+                top: 8,
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: on ? l.accent : const Color(0x66000000),
+                    border: Border.all(color: Colors.white, width: 2),
+                  ),
+                  child: on ? Icon(Icons.check_sharp, size: 16, color: Look.on(l.accent)) : null,
+                ),
+              ),
             if (p.favourite)
               const Positioned(
                 right: 8,
@@ -288,37 +613,13 @@ class _Viewer extends ConsumerStatefulWidget {
 class _ViewerState extends ConsumerState<_Viewer> {
   late final _pages = PageController(initialPage: widget.start);
   late int _at = widget.start;
-  bool _printing = false, _zoomed = false, _filters = false, _bare = false, _before = false;
+  double _pull = 0;
+  bool _zoomed = false, _editing = false, _bare = false, _before = false;
 
   @override
   void dispose() {
     _pages.dispose();
     super.dispose();
-  }
-
-  Future<void> _lens(Photo p, Lens l) async {
-    if (_printing || p.lens == l) return;
-    setState(() => _printing = true);
-    ref.tick();
-    try {
-      await ref.read(photoServiceProvider).relens(p, l);
-    } on Object {
-      if (mounted) say(context, 'The filter could not be applied');
-    }
-    if (mounted) setState(() => _printing = false);
-  }
-
-  Future<void> _export(Photo p) async {
-    try {
-      if (!await Gal.requestPermission()) {
-        if (mounted) say(context, 'Photos are not allowed. You can change that in the system settings');
-        return;
-      }
-      await Gal.putImage(ref.read(filesProvider).of(p).path);
-      if (mounted) say(context, 'Saved to your photo library');
-    } on Object {
-      if (mounted) say(context, 'The photo library did not accept it');
-    }
   }
 
   @override
@@ -328,7 +629,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
     if (all.isEmpty) return const Empty('No photos yet', 'Photos you take in Camera are kept here.');
     final i = _at.clamp(0, all.length - 1), p = all[i], t = p.at.toLocal();
     final place = placeById[p.place], prefs = ref.watch(prefsProvider);
-    final inks = Inks.all[prefs.inks.clamp(0, Inks.all.length - 1)];
+    if (_editing) return Editor(p, key: ValueKey(p.id), onClose: () => setState(() => _editing = false));
     final quick = Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200);
     return ColoredBox(
       color: l.ground,
@@ -368,6 +669,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
                           ),
                         ),
                         Text('${i + 1} of ${all.length}', style: l.small(14)),
+                        IconTap(Icons.info_outlined, 'Details', onTap: () => _details(p)),
                         IconTap(
                           p.favourite ? Icons.star_sharp : Icons.star_border_sharp,
                           p.favourite ? 'Remove from favourites' : 'Favourite',
@@ -380,30 +682,48 @@ class _ViewerState extends ConsumerState<_Viewer> {
           Expanded(
             child: Stack(
               children: [
-                PageView.builder(
-                  controller: _pages,
-                  physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
-                  itemCount: all.length,
-                  onPageChanged: (n) => setState(() {
-                    _at = n;
-                    _zoomed = false;
-                  }),
-                  itemBuilder: (_, n) => _Zoom(
-                    key: ValueKey(all[n].id),
-                    onZoom: (z) {
-                      if (z != _zoomed) setState(() => _zoomed = z);
-                    },
-                    onTap: () => setState(() => _bare = !_bare),
-                    onHold: all[n].lens == Lens.none ? null : (on) => setState(() => _before = on),
-                    child: Image.file(
-                      _before && n == i ? files.photo(all[n].raw) : files.of(all[n]),
-                      gaplessPlayback: true,
-                      errorBuilder: (_, _, _) =>
-                          const Empty('This file is gone', 'It may have been removed outside the app.'),
+                AnimatedContainer(
+                  // Follows the finger, and springs back when let go early.
+                  duration: _pull == 0 ? quick : Duration.zero,
+                  curve: Curves.easeOutCubic,
+                  transformAlignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..translateByDouble(0, _pull, 0, 1)
+                    ..scaleByDouble(1 - _pull / 1600, 1 - _pull / 1600, 1, 1),
+                  child: PageView.builder(
+                    controller: _pages,
+                    physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+                    itemCount: all.length,
+                    onPageChanged: (n) => setState(() {
+                      _at = n;
+                      _zoomed = false;
+                    }),
+                    itemBuilder: (_, n) => _Zoom(
+                      key: ValueKey(all[n].id),
+                      onZoom: (z) {
+                        if (z != _zoomed) setState(() => _zoomed = z);
+                      },
+                      onTap: () => setState(() => _bare = !_bare),
+                      onPull: (dy) => setState(() => _pull = math.max(0, _pull + dy)),
+                      onLetGo: (speed) {
+                        final close = _pull > 110 || (_pull > 24 && speed > 700);
+                        if (close && context.canPop()) {
+                          ref.tick();
+                          return context.pop();
+                        }
+                        setState(() => _pull = 0);
+                      },
+                      onHold: !all[n].edited ? null : (on) => setState(() => _before = on),
+                      child: Image.file(
+                        _before && n == i ? files.photo(all[n].raw) : files.of(all[n]),
+                        gaplessPlayback: true,
+                        errorBuilder: (_, _, _) =>
+                            const Empty('This file is gone', 'It may have been removed outside the app.'),
+                      ),
                     ),
                   ),
                 ),
-                if (_filters && p.lens != Lens.none && !_bare)
+                if (_before)
                   Positioned(
                     left: 0,
                     right: 0,
@@ -416,10 +736,7 @@ class _ViewerState extends ConsumerState<_Viewer> {
                             color: const Color(0xA6000000),
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Text(
-                            _before ? 'Without the filter' : 'Hold the photo to compare',
-                            style: l.strong(13.5),
-                          ),
+                          child: Text('Before your changes', style: l.strong(13.5)),
                         ),
                       ),
                     ),
@@ -435,23 +752,6 @@ class _ViewerState extends ConsumerState<_Viewer> {
                 ? const SizedBox(width: double.infinity)
                 : Column(
                     children: [
-                      if (_filters)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: LensStrip(
-                            value: p.lens,
-                            busy: _printing,
-                            inks: inks,
-                            sample: (_) => Image.file(
-                              files.photo(p.raw),
-                              fit: BoxFit.cover,
-                              cacheWidth: 200,
-                              gaplessPlayback: true,
-                              errorBuilder: (_, _, _) => ColoredBox(color: l.raised),
-                            ),
-                            onPick: (x) => _lens(p, x),
-                          ),
-                        ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
                         child: Row(children: _actions(p, all.length == 1)),
@@ -464,8 +764,53 @@ class _ViewerState extends ConsumerState<_Viewer> {
     );
   }
 
+  Future<void> _details(Photo p) => showInkSheet<void>(context, (c) {
+    final place = placeById[p.place], t = p.at.toLocal(), f = ref.read(filesProvider).of(p);
+    final l = Look.of(c), bytes = f.existsSync() ? f.lengthSync() : 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('Details', style: l.title(25)),
+        const SizedBox(height: 12),
+        Fact('Taken', '${dayText(t)}, ${clockText(t, h24: ref.read(prefsProvider).clock24)}'),
+        Fact(
+          'Place',
+          place == null
+              ? (p.lat == null ? 'Not known' : '${p.lat!.toStringAsFixed(4)}, ${p.lon!.toStringAsFixed(4)}')
+              : 'Near ${place.name}${p.simPlace ? ', simulated' : ''}',
+        ),
+        Fact(
+          'Camera',
+          p.imported
+              ? 'Added from this phone'
+              : p.scene
+              ? 'Simulated'
+              : 'This phone',
+        ),
+        Fact('Filter', p.lens.label),
+        Fact('Changes', p.edit.plain ? 'None' : 'Edited, the original is kept'),
+        Fact('Size', bytes == 0 ? 'File is gone' : '${(bytes / 1048576).toStringAsFixed(1)} MB'),
+        if (place != null || p.lat != null) ...[
+          const SizedBox(height: 14),
+          InkButton(
+            'Show on the map',
+            icon: Icons.map_sharp,
+            wide: true,
+            onTap: () {
+              Navigator.pop(c);
+              context.push(
+                place != null ? '/app/atlas?place=${place.id}' : '/app/atlas?lat=${p.lat}&lon=${p.lon}',
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  });
+
   List<Widget> _actions(Photo p, bool last) => [
-    _Do(Icons.auto_awesome_sharp, 'Filter', () => setState(() => _filters = !_filters), on: _filters),
+    _Do(Icons.tune_sharp, 'Edit', () => setState(() => _editing = true)),
     _Do(Icons.campaign_sharp, 'Post', () => context.push('/app/scout/feed/new?photo=${p.id}')),
     _Do(Icons.wallpaper_sharp, 'Wallpaper', () async {
       final set = ref.read(prefsProvider.notifier).set;
@@ -473,20 +818,8 @@ class _ViewerState extends ConsumerState<_Viewer> {
       await set('wallpaper', 6);
       if (mounted) say(context, 'On your home screen');
     }),
-    _Do(Icons.save_alt_sharp, 'Export', () => _export(p)),
-    _Do(Icons.ios_share_sharp, 'Share', () async {
-      final box = context.findRenderObject()! as RenderBox;
-      try {
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(ref.read(filesProvider).of(p).path)],
-            sharePositionOrigin: box.localToGlobal(Offset.zero) & Size(box.size.width, 80),
-          ),
-        );
-      } on Object {
-        if (mounted) say(context, 'Sharing is not available here');
-      }
-    }),
+    _Do(Icons.save_alt_sharp, 'Save', () => saveToLibrary(context, ref, [p])),
+    _Do(Icons.ios_share_sharp, 'Share', () => shareFiles(context, ref, [p])),
     _Do(Icons.delete_sharp, 'Delete', () async {
       if (!await confirm(
         context,
@@ -504,7 +837,18 @@ class _ViewerState extends ConsumerState<_Viewer> {
 
 /// One photo: pinch or double tap to look closer, tap to hide the controls.
 class _Zoom extends StatefulWidget {
-  const _Zoom({super.key, required this.child, required this.onZoom, required this.onTap, this.onHold});
+  const _Zoom({
+    super.key,
+    required this.child,
+    required this.onZoom,
+    required this.onTap,
+    required this.onPull,
+    required this.onLetGo,
+    this.onHold,
+  });
+
+  /// One finger moving down while the photo fits the screen.
+  final ValueChanged<double> onPull, onLetGo;
   final Widget child;
   final ValueChanged<bool> onZoom;
   final VoidCallback onTap;
@@ -558,9 +902,14 @@ class _ZoomState extends State<_Zoom> with SingleTickerProviderStateMixin {
         transformationController: _view,
         maxScale: 6,
         onInteractionUpdate: (d) {
-          if (d.pointerCount > 1) widget.onZoom(true);
+          if (d.pointerCount > 1) return widget.onZoom(true);
+          if (_view.value.getMaxScaleOnAxis() <= 1.02) widget.onPull(d.focalPointDelta.dy);
         },
-        onInteractionEnd: (_) => widget.onZoom(_view.value.getMaxScaleOnAxis() > 1.02),
+        onInteractionEnd: (d) {
+          final near = _view.value.getMaxScaleOnAxis() > 1.02;
+          widget.onZoom(near);
+          if (!near) widget.onLetGo(d.velocity.pixelsPerSecond.dy);
+        },
         child: Center(child: widget.child),
       ),
     );
@@ -568,11 +917,10 @@ class _ZoomState extends State<_Zoom> with SingleTickerProviderStateMixin {
 }
 
 class _Do extends StatelessWidget {
-  const _Do(this.icon, this.label, this.onTap, {this.on = false});
+  const _Do(this.icon, this.label, this.onTap);
   final IconData icon;
   final String label;
   final FutureOr<void> Function() onTap;
-  final bool on;
   @override
   Widget build(BuildContext context) {
     final l = Look.of(context);
@@ -580,7 +928,6 @@ class _Do extends StatelessWidget {
       child: Semantics(
         container: true,
         button: true,
-        selected: on,
         label: label,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -591,15 +938,7 @@ class _Do extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 44,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: on ? l.text : const Color(0x00000000),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Icon(icon, size: 23, color: on ? l.ground : l.text),
-                  ),
+                  SizedBox(height: 32, child: Icon(icon, size: 23, color: l.text)),
                   const SizedBox(height: 3),
                   Text(
                     label,

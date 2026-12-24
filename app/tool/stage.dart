@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:developer';
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/content/vehicles.dart';
@@ -35,6 +37,20 @@ Future<void> main() async {
   const path = String.fromEnvironment('STAGE');
   if (path.isEmpty) return;
   final file = File(path);
+  // Behind a locked screen a Mac sends no frames, so the tool makes its own.
+  if (Platform.isMacOS) {
+    Timer.periodic(const Duration(milliseconds: 33), (_) {
+      final b = WidgetsBinding.instance;
+      if (b.lifecycleState != AppLifecycleState.resumed) {
+        b.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      }
+      if (b.schedulerPhase != SchedulerPhase.idle) return;
+      final now = Duration(microseconds: Timeline.now);
+      b
+        ..handleBeginFrame(now)
+        ..handleDrawFrame();
+    });
+  }
   var busy = false;
   Timer.periodic(const Duration(milliseconds: 200), (_) async {
     if (busy || !file.existsSync()) return;

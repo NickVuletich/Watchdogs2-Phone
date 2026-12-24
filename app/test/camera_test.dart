@@ -13,7 +13,7 @@ import 'phone.dart';
 /// A camera that keeps count of how often it is opened and closed.
 class FakeCamera extends CameraPlatform {
   int made = 0, open = 0, most = 0;
-  final zooms = <double>[];
+  final zooms = <double>[], lights = <double>[];
   final flashes = <FlashMode>[];
   final directions = <CameraLensDirection>[];
 
@@ -56,6 +56,18 @@ class FakeCamera extends CameraPlatform {
   @override
   Future<void> setZoomLevel(int id, double z) async => zooms.add(z);
   @override
+  Future<double> getExposureOffsetStepSize(int id) async => 0;
+  @override
+  Future<double> getMinExposureOffset(int id) async => -8;
+  @override
+  Future<double> getMaxExposureOffset(int id) async => 8;
+  @override
+  Future<double> setExposureOffset(int id, double v) async {
+    lights.add(v);
+    return v;
+  }
+
+  @override
   Future<void> setFlashMode(int id, FlashMode m) async => flashes.add(m);
   @override
   Future<void> setFocusPoint(int id, Point<double>? p) async {}
@@ -89,6 +101,23 @@ void main() {
     await p.tap(find.bySemanticsLabel('Flash: off'));
     expect(cam.flashes.last, FlashMode.auto);
     await p.shot('cam_live');
+    // A tap sets the focus, a pull upwards makes it brighter.
+    final middle = t.getCenter(find.byType(AspectRatio).first);
+    await t.tapAt(middle);
+    await t.pump(const Duration(milliseconds: 400));
+    final pull = await t.startGesture(middle);
+    for (var i = 0; i < 6; i++) {
+      await pull.moveBy(const Offset(0, -15));
+      await t.pump(const Duration(milliseconds: 16));
+    }
+    await pull.up();
+    expect(cam.lights, isNotEmpty);
+    expect(cam.lights.last, inInclusiveRange(.2, 2), reason: 'brighter, within two stops');
+    await p.settle(2400);
+    // A swipe goes to the next filter.
+    await t.fling(find.byType(AspectRatio).first, const Offset(-160, 0), 900);
+    await p.settle(1500);
+    await p.tap('Square');
     await p.tap(find.bySemanticsLabel('Switch camera'));
     expect(cam.directions, [CameraLensDirection.back, CameraLensDirection.front]);
     await p.tap(find.bySemanticsLabel('Take photo'));
@@ -96,7 +125,11 @@ void main() {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await t.pump();
     }
-    expect(p.container.read(photosProvider).single.scene, isFalse);
+    final photo = p.container.read(photosProvider).single;
+    expect(photo.scene, isFalse);
+    expect(photo.lens.index, 1, reason: 'the filter that was swiped to');
+    // The camera gives 160 by 120, the square is its middle.
+    expect(photo.edit.crop.width * 160, closeTo(photo.edit.crop.height * 120, .5));
 
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await p.settle();

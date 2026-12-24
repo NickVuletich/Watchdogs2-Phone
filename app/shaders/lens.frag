@@ -4,7 +4,9 @@
 precision highp float;
 uniform vec2 uSize;
 uniform float uCell;
-uniform float uMode;   // 1 halftone, 2 xerox, 3 duotone, 4 misprint, 5 blueprint
+// 1 halftone, 2 xerox, 3 duotone, 4 misprint, 5 blueprint,
+// 6 noir, 7 golden, 8 fog, 9 neon
+uniform float uMode;
 uniform vec3 uA;
 uniform vec3 uB;
 uniform sampler2D uInput;
@@ -55,6 +57,27 @@ void main() {
     col = mix(vec3(luma(col)), col, 1.35);
     float d = dots(px, 0.8, uCell * 0.8, vec3(1.0, 0.0, 0.0), v);
     col = mix(col, uA, d * 0.35 * smoothstep(0.3, 0.8, v));
+  } else if (uMode > 5.5) {
+    // The photographic ones: tones only, so faces stay faces.
+    vec3 c = at(px);
+    float l = luma(c), n = (hash(floor(px)) - 0.5);
+    if (uMode < 6.5) {
+      float k = smoothstep(0.02, 0.94, l);
+      col = mix(vec3(k), vec3(k * k * (3.0 - 2.0 * k)), 0.55) * vec3(1.0, 0.985, 0.955) + n * 0.055;
+    } else if (uMode < 7.5) {
+      col = c * vec3(1.10, 1.0, 0.82) + vec3(0.045, 0.018, 0.0);
+      col = mix(col, vec3(1.0, 0.72, 0.36), 0.16 * smoothstep(0.35, 1.0, l));
+      col = mix(vec3(luma(col)), col, 1.14) + n * 0.02;
+    } else if (uMode < 8.5) {
+      col = mix(vec3(l), c, 0.55) * 0.76 + vec3(0.155, 0.175, 0.195);
+      col = mix(col, vec3(0.80, 0.86, 0.89), 0.18 * smoothstep(0.2, 0.9, l)) + n * 0.025;
+    } else {
+      vec3 low = vec3(0.02, 0.16, 0.24), high = vec3(1.0, 0.42, 0.66);
+      col = mix(vec3(l), c, 1.42);
+      col = mix(col, col * 0.62 + low, 1.0 - smoothstep(0.0, 0.5, l));
+      col = mix(col, high, 0.26 * smoothstep(0.55, 1.0, l)) + n * 0.03;
+    }
+    col = clamp(col, 0.0, 1.0);
   } else {
     float e = 1.4;
     float gx = luma(at(px + vec2(e, 0.0))) - luma(at(px - vec2(e, 0.0)));

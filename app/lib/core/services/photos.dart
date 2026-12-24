@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 
 import '../../design/art.dart';
+import '../../design/develop.dart' as dev;
+import '../../design/develop.dart' show Edit;
 import '../content/places.dart';
 import '../model/events.dart';
 import '../model/modifiers.dart';
@@ -26,11 +28,14 @@ class Photo {
   /// The picture before the filter, when there is one.
   String get raw => _j['raw'] as String? ?? file;
   Lens get lens => Lens.values.firstWhere((l) => l.name == _j['lens'], orElse: () => Lens.none);
+  Edit get edit => Edit.fromJson(_j['edit']);
+  bool get edited => lens != Lens.none || !edit.plain;
   DateTime get at => DateTime.fromMillisecondsSinceEpoch((_j['at']! as num).toInt());
   bool get favourite => _j['fav'] == true;
 
   /// Taken of the test scene, not with a camera.
   bool get scene => _j['scene'] == true;
+  bool get imported => _j['imported'] == true;
   bool get simPlace => _j['simPlace'] == true;
   String? get place => _j['place'] as String?;
   double? get lat => (_j['lat'] as num?)?.toDouble();
@@ -57,16 +62,22 @@ class PhotoService {
   static const longSide = 2400;
 
   /// Saves a new picture from [bytes] (JPEG, HEIC or PNG) and tells the game.
-  Future<Photo> add(Uint8List bytes, Lens lens, {bool scene = false, bool imported = false}) async {
+  Future<Photo> add(
+    Uint8List bytes,
+    Lens lens, {
+    bool scene = false,
+    bool imported = false,
+    Edit edit = Edit.none,
+  }) async {
     final files = _ref.read(filesProvider), id = Game.newId(), now = _ref.read(clockProvider)();
     final inks = Inks.all[_ref.read(prefsProvider).inks.clamp(0, Inks.all.length - 1)];
     final raw = '$id.jpg';
     // Phones keep their own file as it is. The test scene arrives as PNG.
     final jpeg = bytes.length > 2 && bytes[0] == 0xff && bytes[1] == 0xd8;
     await files.photo(raw).writeAsBytes(jpeg ? bytes : await _render(bytes, Lens.none, inks), flush: true);
-    final file = lens == Lens.none ? raw : '${id}_${lens.name}.jpg';
-    if (lens != Lens.none)
-      await files.photo(file).writeAsBytes(await _render(bytes, lens, inks), flush: true);
+    final plain = lens == Lens.none && edit.plain;
+    final file = plain ? raw : '${id}_${lens.name}.jpg';
+    if (!plain) await files.photo(file).writeAsBytes(await _render(bytes, lens, inks, edit), flush: true);
 
     final here = imported ? null : _ref.read(positionProvider.notifier).here;
     final real = _ref.read(prefsProvider).realPosition;
@@ -75,8 +86,10 @@ class PhotoService {
       'file': file,
       if (file != raw) 'raw': raw,
       'lens': lens.name,
+      if (!edit.plain) 'edit': edit.toJson(),
       'at': now.millisecondsSinceEpoch,
       'scene': ?(scene ? true : null),
+      'imported': ?(imported ? true : null),
       if (here != null && real) ...{'lat': here.lat, 'lon': here.lon},
       if (here != null && !real) 'simPlace': true,
       'place': ?near,
@@ -111,16 +124,17 @@ class PhotoService {
     return best;
   }
 
-  /// Prints the untouched picture again with another lens.
-  Future<void> relens(Photo p, Lens lens) async {
+  /// Develops the untouched picture again with other settings.
+  Future<void> develop(Photo p, Lens lens, Edit edit) async {
     final files = _ref.read(filesProvider);
     final inks = Inks.all[_ref.read(prefsProvider).inks.clamp(0, Inks.all.length - 1)];
     // A new name each time, so no old copy stays in the picture cache.
-    final file = lens == Lens.none ? p.raw : '${p.id}_${lens.name}_${Game.newId()}.jpg';
-    if (lens != Lens.none) {
+    final plain = lens == Lens.none && edit.plain;
+    final file = plain ? p.raw : '${p.id}_${lens.name}_${Game.newId()}.jpg';
+    if (!plain) {
       await files
           .photo(file)
-          .writeAsBytes(await _render(await files.photo(p.raw).readAsBytes(), lens, inks), flush: true);
+          .writeAsBytes(await _render(await files.photo(p.raw).readAsBytes(), lens, inks, edit), flush: true);
     }
     final old = p.file;
     await _ref.read(docsProvider('photos').notifier).put(p.id, {
@@ -128,6 +142,7 @@ class PhotoService {
       'file': file,
       'raw': p.raw,
       'lens': lens.name,
+      'edit': edit.toJson(),
     });
     if (_ref.read(prefsProvider).wallpaperPhoto == old) {
       await _ref.read(prefsProvider.notifier).set('wallpaperPhoto', file);
@@ -153,7 +168,7 @@ class PhotoService {
     if (f.existsSync()) await f.delete();
   }
 
-  static Future<Uint8List> _render(Uint8List bytes, Lens lens, Inks inks) async {
+  static Future<Uint8List> _render(Uint8List bytes, Lens lens, Inks inks, [Edit edit = Edit.none]) async {
     final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final codec = await ui.instantiateImageCodecWithSize(
       buffer,
@@ -167,7 +182,7 @@ class PhotoService {
       },
     );
     final src = (await codec.getNextFrame()).image;
-    final out = await lens.apply(src, inks);
+    final out = await dev.develop(src, lens, inks, edit);
     final raw = (await out.toByteData())!;
     final w = out.width, h = out.height;
     if (!identical(out, src)) out.dispose();
