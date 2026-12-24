@@ -39,7 +39,15 @@ final routerProvider = Provider<GoRouter>((ref) {
   Page<void> app(GoRouterState s) {
     final id = s.pathParameters['id']!;
     final m = appById[id];
-    return page(s, buildApp(id, s.pathParameters['sub'], s.uri.queryParameters), m?.color ?? Hue.flare);
+    return page(
+      s,
+      KeyedSubtree(
+        // A new link starts the app afresh, even when it is already open.
+        key: ValueKey(s.uri.toString()),
+        child: buildApp(id, s.pathParameters['sub'], s.uri.queryParameters),
+      ),
+      m?.color ?? Hue.flare,
+    );
   }
 
   final router = GoRouter(

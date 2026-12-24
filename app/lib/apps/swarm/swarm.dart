@@ -182,10 +182,7 @@ class _SwarmCoreState extends ConsumerState<SwarmCore> with SingleTickerProvider
         Positioned.fill(
           child: RepaintBoundary(
             child: CustomPaint(
-              painter: _CorePainter(_t, widget.fill, [
-                for (final id in widget.w.nodes.keys)
-                  ?entityById[id],
-              ]),
+              painter: _CorePainter(_t, widget.fill, [for (final id in widget.w.nodes.keys) ?entityById[id]]),
             ),
           ),
         ),

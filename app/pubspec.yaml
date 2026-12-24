@@ -52,6 +52,7 @@ flutter:
     - shaders/lens.frag
   assets:
     - assets/map/sf.pmtiles
+    - assets/map/roads.bin
     - assets/map/glyphs/Noto Sans Regular/
     - assets/fonts/Archivo-OFL.txt
     - assets/fonts/DepartureMono-LICENSE.txt

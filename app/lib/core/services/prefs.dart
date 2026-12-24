@@ -44,6 +44,9 @@ class Prefs {
   bool alertsFor(String app) => !_get<List<Object?>>('muted', const []).contains(app);
   bool get debug => _get('debug', false);
 
+  /// Atlas shows the map file the user added.
+  bool get ownMap => _get('ownMap', false);
+
   /// Position comes from the phone, not the simulation.
   bool get realPosition => _get('realPosition', false);
 }

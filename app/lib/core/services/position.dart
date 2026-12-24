@@ -10,14 +10,16 @@ import '../content/vehicles.dart';
 import 'actions.dart';
 import 'game.dart';
 import 'prefs.dart';
+import 'routes.dart';
 
 typedef Fix = ({double lat, double lon, double accuracy});
 
-/// A simulated trip. Straight line, compressed time.
+/// A simulated trip along real streets, in compressed time.
 @immutable
 class Travel {
-  const Travel(this.from, this.to, this.place, this.start, this.end);
-  final ({double lat, double lon}) from, to;
+  const Travel(this.route, this.to, this.place, this.start, this.end);
+  final StreetRoute route;
+  final Spot to;
   final String? place;
   final DateTime start, end;
 
@@ -33,7 +35,7 @@ class Position {
   const Position({required this.sim, this.fix, this.travel, this.problem});
 
   /// Where you are in the story. Starts at the Press Room.
-  final ({double lat, double lon}) sim;
+  final Spot sim;
 
   /// Real position, when allowed and known.
   final Fix? fix;
@@ -42,20 +44,13 @@ class Position {
   /// Why there is no real position, in words.
   final String? problem;
 
-  ({double lat, double lon}) simAt(DateTime now) {
+  Spot simAt(DateTime now) {
     final t = travel;
     if (t == null) return sim;
-    final p = t.at(now);
-    return (lat: t.from.lat + (t.to.lat - t.from.lat) * p, lon: t.from.lon + (t.to.lon - t.from.lon) * p);
+    return t.route.along(t.at(now));
   }
 
-  Position copy({
-    ({double lat, double lon})? sim,
-    Fix? fix,
-    Travel? travel,
-    String? problem,
-    bool stop = false,
-  }) => Position(
+  Position copy({Spot? sim, Fix? fix, Travel? travel, String? problem, bool stop = false}) => Position(
     sim: sim ?? this.sim,
     fix: fix ?? this.fix,
     travel: stop ? null : travel ?? this.travel,
@@ -88,7 +83,7 @@ class PositionService extends Notifier<Position> {
   bool get real => ref.read(prefsProvider).realPosition;
 
   /// The position in use: real or simulated.
-  ({double lat, double lon})? get here {
+  Spot? get here {
     if (!real) return state.simAt(ref.read(clockProvider)());
     final f = state.fix;
     return f == null ? null : (lat: f.lat, lon: f.lon);
@@ -130,21 +125,25 @@ class PositionService extends Notifier<Position> {
     _sub = null;
   }
 
+  StreetRoute _route(double lat, double lon) =>
+      ref.read(
+        routeProvider((from: state.simAt(ref.read(clockProvider)()), to: (lat: lat, lon: lon), drive: true)),
+      ) ??
+      StreetRoute([state.sim, (lat: lat, lon: lon)]);
+
   /// Seconds a simulated trip takes with the vehicle in use.
   int secondsTo(double lat, double lon) {
-    final h = state.simAt(ref.read(clockProvider)());
     final v = vehicleById[ref.read(worldProvider).riding];
-    final metres = metresBetween(h.lat, h.lon, lat, lon);
-    return (metres / ((v?.metresPerSecond ?? 5) * 14)).clamp(3, 60).round();
+    return (_route(lat, lon).metres / ((v?.metresPerSecond ?? 5) * 14)).clamp(3, 60).round();
   }
 
   void travelTo(double lat, double lon, {String? place}) {
-    final now = ref.read(clockProvider)(), from = state.simAt(now);
+    final now = ref.read(clockProvider)(), route = _route(lat, lon);
     final seconds = secondsTo(lat, lon);
     _timer?.cancel();
     state = state.copy(
-      sim: from,
-      travel: Travel(from, (lat: lat, lon: lon), place, now, now.add(Duration(seconds: seconds))),
+      sim: state.simAt(now),
+      travel: Travel(route, (lat: lat, lon: lon), place, now, now.add(Duration(seconds: seconds))),
     );
     _timer = Timer(Duration(seconds: seconds), arrive);
   }

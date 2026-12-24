@@ -14,6 +14,7 @@ import 'package:halftone/core/model/world.dart';
 import 'package:halftone/core/services/files.dart';
 import 'package:halftone/core/services/game.dart';
 import 'package:halftone/design/art.dart';
+import 'package:halftone/design/city_map.dart';
 import 'package:halftone/shell/app.dart';
 import 'package:halftone/shell/router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,7 @@ class Phone {
     List<GameEvent> events = const [],
     Map<String, Map<String, Json>> docs = const {},
   }) async {
+    CityMap.plain = true;
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final root = Directory.systemTemp.createTempSync('phone');
     await t.runAsync(() async {
