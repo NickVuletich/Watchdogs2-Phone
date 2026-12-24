@@ -45,7 +45,7 @@ A free Apple account is enough.
 2. On the iPhone, turn on Settings > Privacy & Security > Developer Mode, and let it restart.
 3. Connect the iPhone by cable and choose Trust.
 4. In Xcode, open Settings > Accounts and add your Apple account.
-5. Create `app/ios/Flutter/Local.xcconfig` with one line, `DEVELOPMENT_TEAM=` followed by your team id. Git ignores this file. To find the id, open `ios/Runner.xcworkspace`, choose your team under Signing & Capabilities, and copy it from the build settings.
+5. On this project's own Mac this step is done. On another Mac, create `app/ios/Flutter/Local.xcconfig` with one line, `DEVELOPMENT_TEAM=` followed by your team id. Git ignores this file. To find the id, open `ios/Runner.xcworkspace`, choose your team under Signing & Capabilities, and copy it from the build settings.
 6. Install and start it:
 
 ```bash

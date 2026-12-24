@@ -139,6 +139,7 @@ class _ArtPainter extends CustomPainter {
       c.drawPath(_p([0, 0, 60, 0, 200, 96, 170, 96]), Paint()..color = Hue.paper.withValues(alpha: .16));
       c.restore();
     }
+    if (this.body == Body.bike) _bikeParts(c, second);
     for (final (x, r) in wheels) {
       final o = Offset(x, 90 - r);
       c.drawCircle(o, r + 3, Paint()..color = Hue.ink);
@@ -148,6 +149,21 @@ class _ArtPainter extends CustomPainter {
     }
   }
 
+  /// Fork, swingarm, seat, handlebar and headlight.
+  void _bikeParts(Canvas c, Color second) {
+    final metal = Paint()
+      ..color = dim ? Hue.line : Hue.paper
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round;
+    c.drawLine(const Offset(139, 24), const Offset(154, 69), metal);
+    c.drawLine(const Offset(86, 60), const Offset(50, 69), metal);
+    c.drawLine(const Offset(139, 16), const Offset(126, 10), metal..strokeWidth = 4.5);
+    c.drawPath(_p([40, 38, 86, 35, 98, 26, 101, 31, 90, 43, 42, 44]), Paint()..color = Hue.ink);
+    c.drawPath(_p([42, 36, 86, 33, 97, 25, 99, 29, 88, 39, 43, 40]), Paint()..color = second);
+    c.drawCircle(const Offset(147, 23), 6, Paint()..color = Hue.ink);
+    c.drawCircle(const Offset(147, 23), 4, Paint()..color = dim ? Hue.line : Hue.paper);
+  }
+
   @override
-  bool shouldRepaint(_ArtPainter o) => o.body != body || o.color != color;
+  bool shouldRepaint(_ArtPainter o) => o.body != body || o.color != color || o.dim != dim;
 }

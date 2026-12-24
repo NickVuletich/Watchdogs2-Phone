@@ -291,7 +291,8 @@ class _PlayState extends ConsumerState<_Play> with SingleTickerProviderStateMixi
                       if (_done || _over)
                         Positioned.fill(
                           child: ColoredBox(
-                            color: Hue.ink.withValues(alpha: .86),
+                            // A closed circuit keeps glowing behind the result.
+                            color: Hue.ink.withValues(alpha: _done ? .78 : .86),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: _done

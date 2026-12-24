@@ -758,11 +758,35 @@ String clockText(DateTime t, {required bool h24}) {
 String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// The row of print filters under a picture.
-class LensStrip extends StatelessWidget {
+class LensStrip extends StatefulWidget {
   const LensStrip({super.key, required this.value, required this.onPick, this.busy = false});
   final Lens value;
   final ValueChanged<Lens> onPick;
   final bool busy;
+  @override
+  State<LensStrip> createState() => _LensStripState();
+}
+
+class _LensStripState extends State<LensStrip> {
+  final _chosen = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _show(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(LensStrip old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value) _show(const Duration(milliseconds: 220));
+  }
+
+  /// Brings the chosen filter into view.
+  void _show(Duration time) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final c = _chosen.currentContext;
+    if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: time, curve: Curves.easeOutCubic);
+  });
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -772,17 +796,18 @@ class LensStrip extends StatelessWidget {
       children: [
         for (final l in Lens.values)
           Semantics(
+            key: l == widget.value ? _chosen : null,
             button: true,
-            selected: l == value,
+            selected: l == widget.value,
             child: GestureDetector(
-              onTap: () => onPick(l),
+              onTap: () => widget.onPick(l),
               child: Container(
                 height: 44,
                 margin: const EdgeInsets.only(right: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
-                color: l == value ? (busy ? Hue.mute : Hue.paper) : Hue.ink3,
-                child: Text(l.label, style: Type.strong(14, l == value ? Hue.ink : Hue.mute)),
+                color: l == widget.value ? (widget.busy ? Hue.mute : Hue.paper) : Hue.ink3,
+                child: Text(l.label, style: Type.strong(14, l == widget.value ? Hue.ink : Hue.mute)),
               ),
             ),
           ),

@@ -122,11 +122,18 @@ class _OpCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(o.name, style: Type.display(18))),
-                          if (w.tracked == o.id) const Tag('TRACKED', color: Hue.flare, solid: true),
-                        ],
+                      // The tag drops below the name when there is no room.
+                      SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 5,
+                          children: [
+                            Text(o.name, style: Type.display(18)),
+                            if (w.tracked == o.id) const Tag('TRACKED', color: Hue.flare, solid: true),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 5),
                       if (done != null)
