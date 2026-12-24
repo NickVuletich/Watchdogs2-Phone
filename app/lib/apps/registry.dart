@@ -3,9 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'atlas/atlas.dart';
 import 'breaker/breaker.dart';
 import 'cam/cam.dart';
+import 'chorus/chorus.dart';
+import 'crew/crew.dart';
 import 'deck/deck.dart';
+import 'depot/depot.dart';
 import 'earshot/earshot.dart';
+import 'guide/guide.dart';
 import 'ops/ops.dart';
+import 'records/records.dart';
 import 'research/research.dart';
 import 'roll/roll.dart';
 import 'scout/scout.dart';
@@ -27,6 +32,11 @@ Widget buildApp(String id, String? sub, Map<String, String> q) => switch (id) {
   'roll' => RollApp(photo: sub),
   'deck' => DeckApp(page: sub),
   'earshot' => const EarshotApp(),
+  'crew' => CrewApp(person: sub),
+  'chorus' => ChorusApp(page: sub, photo: q['photo']),
+  'depot' => DepotApp(app: sub),
+  'guide' => GuideApp(page: sub),
+  'records' => const RecordsApp(),
   _ => const SizedBox(),
 };
 

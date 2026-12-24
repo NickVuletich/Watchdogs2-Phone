@@ -1,6 +1,7 @@
 import 'package:flutter/painting.dart';
 
 import '../../design/tokens.dart';
+import '../model/world.dart';
 
 /// Fictional crew and accounts.
 class Person {
@@ -37,12 +38,15 @@ const people = <Person>[
 final personById = {for (final p in people) p.id: p};
 
 class Post {
-  const Post(this.id, this.author, this.text, this.likes, {this.after, this.art = 0});
+  const Post(this.id, this.author, this.text, this.likes, {this.after, this.when, this.art = 0});
   final String id, author, text;
   final int likes;
 
   /// Appears once this operation is finished. Null means from the start.
   final String? after;
+
+  /// For posts that react to something you did: when that was, or null.
+  final DateTime? Function(World w)? when;
 
   /// Seed for generated artwork, or 0 for text only.
   final int art;
@@ -113,6 +117,76 @@ const posts = <Post>[
     after: 'op_halo',
     art: 88,
   ),
+  Post(
+    'e_drop',
+    'kern',
+    'Somebody ordered a delivery to their own corner today. I respect the commitment to not walking.',
+    143,
+    when: _firstDrop,
+  ),
+  Post(
+    'e_nodes',
+    'moth',
+    'the swarm hums in b flat now. five nodes. that is a chord',
+    402,
+    when: _fifthNode,
+    art: 19,
+  ),
+  Post(
+    'e_nodes_m',
+    'meridian',
+    'Some devices are taking an unscheduled rest. This is a feature of rest.',
+    61,
+    when: _fifthNode,
+  ),
+  Post(
+    'e_walk',
+    'baytide',
+    'Seen around town: one phone, many landmarks, no umbrella.',
+    188,
+    when: _thirdPlace,
+  ),
+  Post(
+    'e_post',
+    'gutter',
+    'New byline on the feed today. Be nice to them. Or be interesting, that works too.',
+    517,
+    when: _firstPost,
+  ),
+  Post(
+    'e_five',
+    'overcast',
+    'We read five of your posts on air. Nobody called to complain. Suspicious.',
+    266,
+    when: _fifthPost,
+    art: 36,
+  ),
+];
+
+DateTime? _nth(Iterable<DateTime> all, int n) => all.length < n ? null : (all.toList()..sort())[n - 1];
+DateTime? _firstDrop(World w) => _nth([
+  for (final d in w.deliveries)
+    if (d.arrived) d.arrives,
+], 1);
+DateTime? _fifthNode(World w) => _nth(w.nodes.values, 5);
+DateTime? _thirdPlace(World w) => _nth(w.visited.values, 3);
+DateTime? _firstPost(World w) => _nth(w.userPosts.map((p) => p.at), 1);
+DateTime? _fifthPost(World w) => _nth(w.userPosts.map((p) => p.at), 5);
+
+/// What people say under your posts.
+const comments = <(String, String, bool photo)>[
+  ('pica', 'Print this.', false),
+  ('gutter', 'Can I run this on page three?', false),
+  ('moth', 'saved to a drive in a drawer in a boat', false),
+  ('kern', 'No idea what this means. Liked it.', false),
+  ('baytide', 'The fog agrees with you.', false),
+  ('overcast', 'Read this one on air. Twice.', false),
+  ('meridian', 'Thank you for your feedback. Your score has been noticed.', false),
+  ('gutter', 'Now THAT is a true picture.', true),
+  ('pica', 'Good grain. Is that from the machine or from the city?', true),
+  ('moth', 'there are three cameras in this shot. count again', true),
+  ('baytide', 'We know that corner. It is damp.', true),
+  ('kern', 'Where are the cars? Never mind. Nice.', true),
 ];
 
 /// One message in a conversation. [choices] are the replies you can send.

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../content/catalogue.dart';
 import '../content/entities.dart';
 import '../content/operations.dart';
+import '../content/people.dart';
 import '../content/places.dart';
 import '../content/research.dart';
 import '../content/vehicles.dart';
@@ -73,6 +74,9 @@ class Notice {
 /// The whole simulated world, rebuilt by replaying every saved event.
 /// Only [apply] changes it. It never reads the clock or the disk.
 class World {
+  /// When this simulation began.
+  DateTime started = DateTime.fromMillisecondsSinceEpoch(0);
+
   // Wallet
   int signal = 0, scrip = 0, keys = 0, reach = 0;
   int _bonusPoints = 0, _spentPoints = 0;
@@ -226,7 +230,7 @@ class World {
 
     switch (e.type) {
       case Ev.gameStarted:
-        _cyclesAt = e.at;
+        started = _cyclesAt = e.at;
         garage.add('gnat');
         riding = 'gnat';
         for (final a in catalogue) {
@@ -242,6 +246,12 @@ class World {
         if (tracked == e.str('op')) tracked = _nextOp();
         if (o != null) {
           _notify(e, 'ops', '${o.name}: done', r.label, '/app/ops/${o.id}');
+          for (final MapEntry(key: who, value: thread) in threads.entries) {
+            for (final m in thread) {
+              if (m.after != o.id) continue;
+              _notify(e, 'crew', personById[who]!.name, m.text, '/app/crew/$who', part: m.id);
+            }
+          }
         }
       case Ev.goalCreated:
         goals.add(Goal(e.id, e.str('name'), (e.data['steps']! as List).cast<String>()));
@@ -422,8 +432,18 @@ class World {
 
   void _toggle(Set<String> set, String id, bool on) => on ? set.add(id) : set.remove(id);
 
-  void _notify(GameEvent e, String app, String title, String body, String route, {bool quiet = false}) {
-    notices.add(Notice(e.id, app, title, body, e.at, route: route, quiet: quiet));
+  void _notify(
+    GameEvent e,
+    String app,
+    String title,
+    String body,
+    String route, {
+    bool quiet = false,
+    String? part,
+  }) {
+    notices.add(
+      Notice(part == null ? e.id : '${e.id}:$part', app, title, body, e.at, route: route, quiet: quiet),
+    );
     if (notices.length > 60) notices.removeAt(0);
   }
 }

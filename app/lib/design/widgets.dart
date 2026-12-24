@@ -790,3 +790,56 @@ class LensStrip extends StatelessWidget {
     ),
   );
 }
+
+/// A person: their initial on dotted ink.
+class Avatar extends StatelessWidget {
+  const Avatar(this.name, this.color, {super.key, this.size = 48});
+  final String name;
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: CustomPaint(
+        painter: _AvatarPainter(color, name.hashCode & 0xffff),
+        child: Center(
+          child: Text(
+            name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+            textScaler: TextScaler.noScaling,
+            style: Type.display(size * .52, Hue.ink),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _AvatarPainter extends CustomPainter {
+  _AvatarPainter(this.color, this.seed);
+  final Color color;
+  final int seed;
+
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawRect(Offset.zero & s, Paint()..color = color);
+    final p = Paint()..color = Hue.ink.withValues(alpha: .3),
+        cell = s.width / 9,
+        a = seed % 360 * math.pi / 180;
+    c.clipRect(Offset.zero & s);
+    for (var y = 0; y < 10; y++) {
+      for (var x = 0; x < 10; x++) {
+        final d = (x / 9 - .5) * math.cos(a) + (y / 9 - .5) * math.sin(a) + .35;
+        c.drawCircle(
+          Offset((x + (y.isOdd ? .5 : 0)) * cell, y * cell),
+          (d.clamp(0, 1) * cell * .55).toDouble(),
+          p,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_AvatarPainter o) => o.color != color || o.seed != seed;
+}
