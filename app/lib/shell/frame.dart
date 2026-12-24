@@ -181,9 +181,15 @@ class _ProgressStripState extends ConsumerState<ProgressStrip> {
     final fresh = at < 0 && _last != null ? const <Notice>[] : w.notices.skip(at + 1);
     final prefs = ref.read(prefsProvider);
     for (final n in fresh) {
-      if (!n.quiet && prefs.banners && prefs.alertsFor(n.app)) _waiting.add(n);
+      if (n.quiet || !prefs.banners || !prefs.alertsFor(n.app)) continue;
+      // Several levels at once are one piece of news.
+      if (n.title.startsWith('Level ')) _waiting.removeWhere((o) => o.title.startsWith('Level '));
+      _waiting.add(n);
     }
-    _last = w.notices.lastOrNull?.id ?? _last;
+    // A long queue would still be talking minutes later. All of it stays in
+    // the notification centre.
+    if (_waiting.length > 4) _waiting.removeRange(0, _waiting.length - 4);
+    _last = w.notices.lastOrNull?.id;
     if (_now == null) _next();
   }
 

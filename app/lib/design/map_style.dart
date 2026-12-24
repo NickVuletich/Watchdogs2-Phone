@@ -35,6 +35,7 @@ Map<String, Object> mapStyle(String path) {
   const label = {'text-color': '#F1EFE8', 'text-halo-color': '#0C0D10', 'text-halo-width': 2};
   return {
     'version': 8,
+    // The folder name has no space: the app bundle would escape it.
     'glyphs': 'asset://assets/map/glyphs/{fontstack}/{range}.pbf',
     'sources': {
       'pack': {'type': 'vector', 'url': 'pmtiles://file://$path', 'attribution': '© OpenStreetMap'},
@@ -43,7 +44,8 @@ Map<String, Object> mapStyle(String path) {
       {
         'id': 'bg',
         'type': 'background',
-        'paint': {'background-color': '#0C0D10'},
+        // Past the edge of the pack the city simply ends in water.
+        'paint': {'background-color': '#0A2A2C'},
       },
       fill('earth', 'earth', '#1B1D23'),
       {
@@ -93,7 +95,7 @@ Map<String, Object> mapStyle(String path) {
         'layout': {
           'symbol-placement': 'line',
           'text-field': ['get', 'name'],
-          'text-font': ['Noto Sans Regular'],
+          'text-font': ['NotoSans'],
           'text-size': 11.5,
         },
         'paint': label,
@@ -106,7 +108,7 @@ Map<String, Object> mapStyle(String path) {
         'maxzoom': 15,
         'layout': {
           'text-field': ['get', 'name'],
-          'text-font': ['Noto Sans Regular'],
+          'text-font': ['NotoSans'],
           'text-size': 13,
         },
         'paint': label,

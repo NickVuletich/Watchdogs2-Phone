@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:camera/camera.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +44,7 @@ class Phone {
     List<GameEvent> events = const [],
     Map<String, Map<String, Json>> docs = const {},
     AudioEngine? audio,
+    List<CameraDescription> cameras = const [],
     List<Override> more = const [],
     Mic? mic,
   }) async {
@@ -91,7 +93,7 @@ class Phone {
           bootProvider.overrideWithValue(Boot(events, saved)),
           clockProvider.overrideWithValue(() => now.first),
           filesProvider.overrideWithValue(Files(root)),
-          camerasProvider.overrideWithValue(() async => const []),
+          camerasProvider.overrideWithValue(() async => cameras),
           engineProvider.overrideWithValue(audio ?? SilentAudio()),
           if (mic != null) micProvider.overrideWithValue(mic),
           ...more,

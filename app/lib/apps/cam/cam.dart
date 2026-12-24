@@ -38,6 +38,10 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   double _zoom = 1, _min = 1, _max = 1, _pinch = 1;
   FlashMode _flash = FlashMode.off;
   bool _grid = false, _busy = false, _blink = false;
+
+  /// The system's permission question also pauses and resumes the app, so
+  /// opening must not start a second time while one attempt is running.
+  bool _opening = false;
   int _timer = 0;
   Offset? _focus;
   final _sceneKey = GlobalKey();
@@ -66,7 +70,7 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
         setState(() => _way = _Way.loading);
         unawaited(c.dispose());
       }
-    } else if (s == AppLifecycleState.resumed && _c == null && _way != _Way.scene) {
+    } else if (s == AppLifecycleState.resumed && _c == null && !_opening && _way != _Way.scene) {
       unawaited(_open(_cam));
     }
   }
@@ -84,7 +88,9 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   }
 
   Future<void> _open(int i) async {
+    if (_opening) return;
     if (_cams.isEmpty) return _start();
+    _opening = true;
     final old = _c;
     setState(() {
       _c = null;
@@ -109,6 +115,8 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     } on CameraException catch (e) {
       await c.dispose();
       if (mounted) setState(() => _way = e.code.contains('ccess') ? _Way.denied : _Way.scene);
+    } finally {
+      _opening = false;
     }
   }
 

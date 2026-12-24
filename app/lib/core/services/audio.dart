@@ -101,7 +101,6 @@ abstract class AudioEngine {
 
 class PhoneAudio implements AudioEngine {
   final _p = ja.AudioPlayer();
-  bool _set = false;
 
   @override
   Stream<Duration> get position => _p.positionStream;
@@ -115,17 +114,18 @@ class PhoneAudio implements AudioEngine {
 
   @override
   Future<void> load(Track t) async {
-    if (!_set) {
-      _set = true;
-      // Music keeps going with the screen off and pauses for calls.
-      await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
-    }
     t.asset != null ? await _p.setAsset(t.asset!) : await _p.setFilePath(t.file!);
   }
 
   // just_audio finishes this future only when playback stops, so do not wait.
   @override
-  Future<void> play() async => unawaited(_p.play());
+  Future<void> play() async {
+    // Music keeps going with the screen off and pauses for calls. Set every
+    // time, because listening in Earshot switches the phone to recording.
+    await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
+    unawaited(_p.play());
+  }
+
   @override
   Future<void> pause() => _p.pause();
   @override

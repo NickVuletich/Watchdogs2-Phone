@@ -20,18 +20,22 @@ typedef Vec = ({double x, double y, double z});
 
 const _rate = Duration(milliseconds: 50);
 
+/// Only phones have these sensors. On a computer the plugin would throw.
+Stream<T> _real<T>(Stream<T> Function() open) =>
+    Platform.isIOS || Platform.isAndroid ? open() : Stream.error(UnsupportedError('no sensor'));
+
 /// Readings as the hardware gives them. Replaced in tests.
 final accelProvider = StreamProvider.autoDispose<Vec>(
-  (_) => accelerometerEventStream(samplingPeriod: _rate).map((e) => (x: e.x, y: e.y, z: e.z)),
+  (_) => _real(() => accelerometerEventStream(samplingPeriod: _rate)).map((e) => (x: e.x, y: e.y, z: e.z)),
 );
 final spinProvider = StreamProvider.autoDispose<Vec>(
-  (_) => gyroscopeEventStream(samplingPeriod: _rate).map((e) => (x: e.x, y: e.y, z: e.z)),
+  (_) => _real(() => gyroscopeEventStream(samplingPeriod: _rate)).map((e) => (x: e.x, y: e.y, z: e.z)),
 );
 final magnetProvider = StreamProvider.autoDispose<Vec>(
-  (_) => magnetometerEventStream(samplingPeriod: _rate).map((e) => (x: e.x, y: e.y, z: e.z)),
+  (_) => _real(() => magnetometerEventStream(samplingPeriod: _rate)).map((e) => (x: e.x, y: e.y, z: e.z)),
 );
 final pressureProvider = StreamProvider.autoDispose<double>(
-  (_) => barometerEventStream().map((e) => e.pressure),
+  (_) => _real(() => barometerEventStream()).map((e) => e.pressure),
 );
 
 /// Degrees from magnetic north to the top edge of the phone, however it is
