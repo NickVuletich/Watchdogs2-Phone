@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/content/places.dart';
+import '../../core/services/camera.dart';
 import '../../core/services/actions.dart';
 import '../../core/services/files.dart';
 import '../../core/services/motion.dart';
@@ -24,9 +25,6 @@ import '../../design/look.dart';
 import '../../design/pictures.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
-
-/// Finds the cameras. Replaced in tests.
-final camerasProvider = Provider<Future<List<CameraDescription>> Function()>((_) => availableCameras);
 
 enum _Way { loading, live, scene, denied }
 
