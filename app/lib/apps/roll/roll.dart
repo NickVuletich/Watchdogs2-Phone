@@ -714,8 +714,14 @@ class _ViewerState extends ConsumerState<_Viewer> {
                         setState(() => _pull = 0);
                       },
                       onHold: !all[n].edited ? null : (on) => setState(() => _before = on),
-                      child: Image.file(
-                        _before && n == i ? files.photo(all[n].raw) : files.of(all[n]),
+                      child: Image(
+                        // Sharp when zoomed in, a third of the memory of a full camera picture.
+                        image: ResizeImage(
+                          FileImage(_before && n == i ? files.photo(all[n].raw) : files.of(all[n])),
+                          width: 2400,
+                          height: 2400,
+                          policy: ResizeImagePolicy.fit,
+                        ),
                         gaplessPlayback: true,
                         errorBuilder: (_, _, _) =>
                             const Empty('This file is gone', 'It may have been removed outside the app.'),

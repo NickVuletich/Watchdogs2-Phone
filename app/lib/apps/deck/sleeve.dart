@@ -50,6 +50,7 @@ class Sleeve extends ConsumerWidget {
         Track(:final cover?) => Image.file(
           File(cover),
           fit: BoxFit.cover,
+          cacheWidth: 1000,
           width: double.infinity,
           height: double.infinity,
           errorBuilder: (_, _, _) => own,

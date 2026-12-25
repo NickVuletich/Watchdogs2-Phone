@@ -40,4 +40,8 @@ void main() {
       expect(doc, contains('| ${a.name} | `${appIcons[a.id]}.png` |'), reason: a.name);
     }
   });
+
+  test('the map can write curly quotes, or it drops every label that has one', () {
+    expect(File('assets/map/glyphs/NotoSans/8192-8447.pbf').lengthSync(), greaterThan(500));
+  });
 }

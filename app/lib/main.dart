@@ -24,6 +24,8 @@ Future<void> main() async {
 
 /// Opens everything stored under [root] and returns the app, ready to run.
 Future<Widget> boot(Directory root) async {
+  // Enough for a car from every side. The rest is read again when needed.
+  PaintingBinding.instance.imageCache.maximumSizeBytes = 48 << 20;
   try {
     await root.create(recursive: true);
     final store = Store.file(File(p.join(root.path, 'phone.sqlite')));
