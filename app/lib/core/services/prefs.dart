@@ -48,6 +48,9 @@ class Prefs {
   bool get systemAlerts => _get('systemAlerts', false);
   bool get banners => _get('banners', true);
   bool alertsFor(String app) => !_get<List<Object?>>('muted', const []).contains(app);
+
+  /// Music shows the songs of the phone's own library.
+  bool get shelf => _get('shelf', false);
   bool get debug => _get('debug', false);
 
   /// Maps shows the map file the user added.

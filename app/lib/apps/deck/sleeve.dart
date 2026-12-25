@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/audio.dart';
+import '../../core/services/shelf.dart';
 import '../../design/look.dart';
 import '../../design/pictures.dart';
 import '../../design/tokens.dart';
@@ -33,13 +35,13 @@ Color tintOf(Track? t) => t == null
 
 /// The sleeve of a track: its album's, the one inside the audio file, or one
 /// printed from its name.
-class Sleeve extends StatelessWidget {
+class Sleeve extends ConsumerWidget {
   const Sleeve(this.t, {super.key, this.radius = 6});
   final Track t;
   final double radius;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final own = _Printed(t.album.isEmpty ? t.title : t.album, t.artist, tintOf(t));
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
@@ -51,6 +53,15 @@ class Sleeve extends StatelessWidget {
           width: double.infinity,
           height: double.infinity,
           errorBuilder: (_, _, _) => own,
+        ),
+        // The sleeve fades in over the printed one once it has been read.
+        Track(:final shelf?) => Stack(
+          fit: StackFit.expand,
+          children: [
+            own,
+            if (ref.watch(shelfCoverProvider(shelf)).value case final bytes?)
+              Image.memory(bytes, fit: BoxFit.cover, cacheWidth: 600, gaplessPlayback: true),
+          ],
         ),
         _ => own,
       },

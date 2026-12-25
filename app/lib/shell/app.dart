@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/services/actions.dart';
 import '../core/services/alerts.dart';
 import '../core/services/game.dart';
+import '../core/services/lockscreen.dart';
 import '../core/services/position.dart';
 import '../core/services/prefs.dart';
 import '../core/services/weather.dart';
@@ -33,6 +34,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
     Future.microtask(() async {
       if (!mounted) return;
       alerts.listen();
+      ref.read(lockScreenProvider).listen();
       await ref.read(worldProvider.notifier).startIfNew();
       if (mounted) await _resume();
       if (mounted) await alerts.resume();

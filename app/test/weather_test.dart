@@ -123,5 +123,6 @@ void main() {
     await p.tap('Send where I am');
     expect(sent, hasLength(1), reason: 'no real position, nothing is sent');
     expect(c.vcard, contains('FN:Ada Lind\r\n'));
+    await p.settle(3000);
   });
 }

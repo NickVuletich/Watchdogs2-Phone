@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/services/audio.dart';
 import '../../core/services/game.dart';
 import '../../core/services/prefs.dart';
+import '../../core/services/shelf.dart';
 import '../../design/look.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
@@ -148,21 +149,57 @@ class _PlayPair extends ConsumerWidget {
   );
 }
 
-class _Library extends ConsumerWidget {
+class _Library extends ConsumerStatefulWidget {
   const _Library(this.tracks);
   final List<Track> tracks;
+  @override
+  ConsumerState<_Library> createState() => _LibraryState();
+}
+
+class _LibraryState extends ConsumerState<_Library> {
+  String _q = '';
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
+    final q = _q.trim().toLowerCase();
+    final tracks = q.isEmpty
+        ? widget.tracks
+        : [
+            for (final t in widget.tracks)
+              if ('${t.title} ${t.artist} ${t.album}'.toLowerCase().contains(q)) t,
+          ];
     final l = Look.of(context), ids = [for (final t in tracks) t.id];
-    final albums = _firsts(tracks, (t) => t.album), artists = _firsts(tracks, (t) => t.artist);
+    // A large library shows its first records here, and search finds the rest.
+    final albums = _firsts(tracks, (t) => t.album).take(24).toList();
+    final artists = _firsts(tracks, (t) => t.artist).take(24).toList();
     const side = EdgeInsets.symmetric(horizontal: 20);
     return CustomScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         SliverToBoxAdapter(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.tracks.length > 12)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+                  child: TextField(
+                    style: l.body(16.5),
+                    autocorrect: false,
+                    textInputAction: TextInputAction.search,
+                    decoration: inkField(
+                      context,
+                      'Song, artist or album',
+                      prefix: Icon(Icons.search_sharp, color: l.mute),
+                    ),
+                    onChanged: (v) => setState(() => _q = v),
+                  ),
+                ),
+              if (tracks.isEmpty)
+                Padding(
+                  padding: side,
+                  child: Text('Nothing by that name.', style: l.body(16, l.mute)),
+                ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(20, 8, 6, 0),
@@ -181,8 +218,11 @@ class _Library extends ConsumerWidget {
                 ),
               ),
               Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 0), child: _PlayPair(ids)),
-              Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: const _FinderDoor()),
-              const Padding(padding: side, child: Heading('Artists')),
+              if (q.isEmpty) ...[
+                const Padding(padding: EdgeInsets.fromLTRB(20, 12, 20, 0), child: _FinderDoor()),
+                const Padding(padding: EdgeInsets.fromLTRB(20, 10, 20, 0), child: _ShelfDoor()),
+              ],
+              if (artists.isNotEmpty) const Padding(padding: side, child: Heading('Artists')),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(20, 0, 6, 0),
@@ -322,6 +362,68 @@ class _FinderDoor extends ConsumerWidget {
   }
 }
 
+/// Brings in the music library of the phone, where there is one.
+class _ShelfDoor extends ConsumerWidget {
+  const _ShelfDoor();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(shelfHereProvider).value != true) return const SizedBox();
+    final l = Look.of(context), on = ref.watch(prefsProvider.select((p) => p.shelf));
+    final n = ref.watch(shelfProvider).length;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      onTap: () async {
+        final shelf = ref.read(shelfProvider.notifier);
+        if (on) {
+          if (await confirm(
+            context,
+            'Take your library out?',
+            'The songs leave this page. Nothing on your phone is deleted.',
+            'Take it out',
+          )) {
+            await shelf.disconnect();
+          }
+          return;
+        }
+        final ok = await shelf.connect();
+        ok ? ref.well() : ref.wrong();
+        if (!ok && context.mounted) say(context, 'Not allowed. You can change that in the system settings');
+      },
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 46,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: l.accent, borderRadius: BorderRadius.circular(12)),
+              child: Icon(Icons.library_music_sharp, size: 26, color: Look.on(l.accent)),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Your music library', style: l.title(20)),
+                Text(
+                  !on
+                      ? 'Play the songs on this phone here'
+                      : n == 0
+                      ? 'Connected. No songs on this phone yet'
+                      : n == 1
+                      ? 'Connected, one song'
+                      : 'Connected, $n songs',
+                  style: l.small(13.5),
+                ),
+              ],
+            ),
+          ),
+          Icon(on ? Icons.check_sharp : Icons.chevron_right_sharp, color: on ? l.accent : l.mute),
+        ],
+      ),
+    );
+  }
+}
+
 class _Playlists extends ConsumerWidget {
   const _Playlists(this.lists, this.tracks);
   final Map<String, Map<String, Object?>> lists;
@@ -451,7 +553,7 @@ Future<void> _more(BuildContext context, WidgetRef ref, Track t) async {
             await _newList(context, ref, withTrack: t.id);
           },
         ),
-        if (!t.bundled) ...[
+        if (t.file != null) ...[
           const SizedBox(height: 18),
           HoldButton(
             'Remove from this phone',

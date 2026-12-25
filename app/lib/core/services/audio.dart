@@ -15,6 +15,8 @@ import '../content/tracks.dart';
 import '../model/events.dart';
 import 'files.dart';
 import 'game.dart';
+import 'native.dart';
+import 'shelf.dart';
 
 @immutable
 class Track {
@@ -29,6 +31,8 @@ class Track {
     this.cover,
     this.length,
     this.wave,
+    this.shelf,
+    this.url,
   });
   final String id, title, artist, album;
   final int art;
@@ -38,6 +42,10 @@ class Track {
   /// Loudness from 0 to 99, for bundled tracks.
   final List<int>? wave;
   bool get bundled => asset != null;
+
+  /// The number of a song in the music library of the phone. Without a [url]
+  /// only the player of the system may play it.
+  final String? shelf, url;
 }
 
 final _wavesProvider = FutureProvider<Map<String, Object?>>((_) async {
@@ -83,6 +91,7 @@ final libraryProvider = Provider<List<Track>>((ref) {
         },
       ),
     ...own,
+    ...ref.watch(shelfProvider),
   ];
 });
 
@@ -100,26 +109,65 @@ abstract class AudioEngine {
 }
 
 class PhoneAudio implements AudioEngine {
+  PhoneAudio() {
+    _p.positionStream.where((_) => !_outside).listen(_position.add);
+    _p.durationStream.where((d) => d != null && !_outside).listen((d) => _length.add(d!));
+    _p.playingStream.where((_) => !_outside).listen(_playing.add);
+    _p.processingStateStream
+        .distinct()
+        .where((s) => s == ja.ProcessingState.completed && !_outside)
+        .listen(_ended.add);
+    shelfChannel.setMethodCallHandler((c) async {
+      if (c.method != 'state' || !_outside) return;
+      final s = c.arguments as Map<Object?, Object?>, on = s['on'] == true;
+      _position.add(_seconds(s['at']));
+      _length.add(_seconds(s['length']));
+      _playing.add(on);
+      if (s['ended'] == true && _started) _ended.add(null);
+      _started = on || (_started && s['ended'] != true);
+    });
+  }
+
   final _p = ja.AudioPlayer();
+  final _position = StreamController<Duration>.broadcast(), _length = StreamController<Duration>.broadcast();
+  final _playing = StreamController<bool>.broadcast(), _ended = StreamController<void>.broadcast();
+
+  /// The song belongs to the player of the system.
+  bool _outside = false, _started = false;
+
+  static Duration _seconds(Object? v) => Duration(milliseconds: ((v as num? ?? 0) * 1000).round());
 
   @override
-  Stream<Duration> get position => _p.positionStream;
+  Stream<Duration> get position => _position.stream;
   @override
-  Stream<Duration> get length => _p.durationStream.where((d) => d != null).cast();
+  Stream<Duration> get length => _length.stream;
   @override
-  Stream<bool> get playing => _p.playingStream;
+  Stream<bool> get playing => _playing.stream;
   @override
-  Stream<void> get ended =>
-      _p.processingStateStream.distinct().where((s) => s == ja.ProcessingState.completed);
+  Stream<void> get ended => _ended.stream;
 
   @override
   Future<void> load(Track t) async {
-    t.asset != null ? await _p.setAsset(t.asset!) : await _p.setFilePath(t.file!);
+    final outside = t.shelf != null && t.url == null;
+    if (_outside && !outside) await native<void>(shelfChannel, 'stop');
+    if (outside && !_outside) await _p.stop();
+    _outside = outside;
+    _started = false;
+    if (outside) {
+      if (await native<bool>(shelfChannel, 'load', t.shelf) != true) throw StateError('not playable');
+    } else if (t.asset != null) {
+      await _p.setAsset(t.asset!);
+    } else if (t.url != null) {
+      await _p.setUrl(t.url!);
+    } else {
+      await _p.setFilePath(t.file!);
+    }
   }
 
   // just_audio finishes this future only when playback stops, so do not wait.
   @override
   Future<void> play() async {
+    if (_outside) return native<void>(shelfChannel, 'play');
     // Music keeps going with the screen off and pauses for calls. Set every
     // time, because listening in Earshot switches the phone to recording.
     await (await AudioSession.instance).configure(const AudioSessionConfiguration.music());
@@ -127,11 +175,17 @@ class PhoneAudio implements AudioEngine {
   }
 
   @override
-  Future<void> pause() => _p.pause();
+  Future<void> pause() => _outside ? native<void>(shelfChannel, 'pause') : _p.pause();
   @override
-  Future<void> seek(Duration d) => _p.seek(d);
+  Future<void> seek(Duration d) =>
+      _outside ? native<void>(shelfChannel, 'seek', d.inMilliseconds / 1000) : _p.seek(d);
   @override
-  Future<void> dispose() => _p.dispose();
+  Future<void> dispose() async {
+    await _p.dispose();
+    for (final s in <StreamController<Object?>>[_position, _length, _playing, _ended]) {
+      await s.close();
+    }
+  }
 }
 
 final engineProvider = Provider<AudioEngine>((ref) {

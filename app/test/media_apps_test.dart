@@ -1,7 +1,6 @@
 import 'dart:io';
-import 'dart:ui' show Rect;
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/apps/cam/cam.dart';
 import 'package:halftone/apps/deck/listen.dart';
@@ -214,5 +213,63 @@ void main() {
       throwsA(isA<NetException>().having((e) => e.message, 'message', contains('bad key'))),
     );
     expect(() => readAnswer('<html>'), throwsA(isA<NetException>()));
+  });
+
+  testWidgets('songs of the phone, and the lock screen', (t) async {
+    const shelf = MethodChannel('halftone/shelf'), now = MethodChannel('halftone/now');
+    final m = t.binding.defaultBinaryMessenger, shown = <Map<Object?, Object?>>[];
+    m.setMockMethodCallHandler(
+      shelf,
+      (c) async => switch (c.method) {
+        'allowed' => false,
+        'ask' => true,
+        'songs' => [
+          {
+            'id': '71',
+            'title': 'Aardvark Radio',
+            'artist': 'Test Pressing',
+            'album': 'One',
+            'ms': 1000,
+            'url': '',
+          },
+          {'id': '72', 'title': '', 'artist': '', 'album': '', 'ms': 2000, 'url': 'ipod-library://x'},
+        ],
+        _ => null,
+      },
+    );
+    m.setMockMethodCallHandler(now, (c) async {
+      if (c.method == 'show') shown.add(c.arguments as Map<Object?, Object?>);
+      return null;
+    });
+    addTearDown(() {
+      m
+        ..setMockMethodCallHandler(shelf, null)
+        ..setMockMethodCallHandler(now, null);
+    });
+    final audio = SilentAudio(), p = await Phone.start(t, audio: audio);
+    await p.game.perform(_money);
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck');
+    await p.tap('Your music library');
+    expect(find.text('Connected, 2 songs'), findsOneWidget);
+    await p.shot('deck_shelf');
+    await p.container.read(playerProvider.notifier).playAll(['night_print', 'lib_72']);
+    await p.settle();
+    expect(shown.last, containsPair('on', true));
+    expect(shown.last['title'], isNot('Untitled'));
+    // A button on the lock screen.
+    await m.handlePlatformMessage(
+      now.name,
+      const StandardMethodCodec().encodeMethodCall(const MethodCall('next')),
+      (_) {},
+    );
+    await p.settle();
+    expect(p.container.read(playerProvider).id, 'lib_72');
+    expect(shown.last['title'], 'Untitled');
+    final n = shown.length;
+    await p.container.read(playerProvider.notifier).seek(const Duration(seconds: 40));
+    await p.settle();
+    expect(shown, hasLength(n + 1), reason: 'a jump is told, the seconds in between are not');
+    expect(shown.last['at'], 40);
   });
 }
