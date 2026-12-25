@@ -50,7 +50,20 @@ class AppManifest {
   final List<String> needs;
 }
 
-const catalogue = <AppManifest>[
+/// Six apps built in version 0.3 and set aside on 25 December 2026, because the
+/// owner has not approved them. They are not on the phone in any way: no icon,
+/// page, link, alert, award or help. Their code and their part of a saved game
+/// stay. `--dart-define=ASIDE=true` brings them back for a look or a test.
+const asideOn = bool.fromEnvironment('ASIDE');
+const asideApps = {'clock', 'tasks', 'film', 'rivals', 'ghosts', 'dash'};
+
+/// The apps of the phone.
+final catalogue = [
+  for (final a in _all)
+    if (asideOn || !asideApps.contains(a.id)) a,
+];
+
+const _all = <AppManifest>[
   AppManifest(
     'clock',
     'Clock',

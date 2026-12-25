@@ -1,3 +1,5 @@
+import 'catalogue.dart';
+
 class Question {
   const Question(this.text, this.options, this.right, this.why);
   final String text, why;
@@ -118,7 +120,13 @@ class Article {
   final String? app, page;
 }
 
-const articles = <Article>[
+/// Help for the apps on the phone.
+final articles = [
+  for (final a in _articles)
+    if (asideOn || !asideApps.contains(a.app)) a,
+];
+
+const _articles = <Article>[
   Article(
     'start',
     'Your first ten minutes',

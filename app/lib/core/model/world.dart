@@ -405,7 +405,11 @@ class World {
       case Ev.moduleInstalled:
         // An app that has moved brings the one it lives in now.
         final moved = movedApps[e.str('app')]?.app, id = moved ?? e.str('app'), a = appById[id];
-        if (a == null) break;
+        // Paid is paid, also for an app that is set aside.
+        if (a == null) {
+          if (asideApps.contains(id)) _counts['paid:$id'] = 1;
+          break;
+        }
         installed.add(id);
         _counts['paid:$id'] = 1;
         paused.remove(id);
@@ -520,6 +524,7 @@ class World {
     bool quiet = false,
     String? part,
   }) {
+    if (!appById.containsKey(app)) return;
     notices.add(
       Notice(part == null ? e.id : '${e.id}:$part', app, title, body, e.at, route: route, quiet: quiet),
     );

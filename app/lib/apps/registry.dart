@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/content/catalogue.dart';
 import 'atlas/atlas.dart';
 import 'cam/cam.dart';
 import 'clock/clock.dart';
@@ -33,12 +34,12 @@ Widget buildApp(String id, String? sub, String? item, Map<String, String> q) => 
   'roll' => RollApp(photo: sub),
   'deck' => DeckApp(page: sub),
   'crew' => ContactsApp(page: sub, edit: item == 'edit'),
-  'clock' => ClockApp(page: sub),
-  'tasks' => const TasksApp(),
-  'ghosts' => GhostsApp(page: sub),
-  'film' => FilmApp(film: sub),
-  'rivals' => RivalsApp(page: sub),
-  'dash' => DashApp(page: sub),
+  'clock' when asideOn => ClockApp(page: sub),
+  'tasks' when asideOn => const TasksApp(),
+  'ghosts' when asideOn => GhostsApp(page: sub),
+  'film' when asideOn => FilmApp(film: sub),
+  'rivals' when asideOn => RivalsApp(page: sub),
+  'dash' when asideOn => DashApp(page: sub),
   'depot' => DepotApp(app: sub),
   'guide' => GuideApp(page: sub),
   'settings' => SettingsApp(section: sub),

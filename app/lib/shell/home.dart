@@ -68,7 +68,7 @@ Map<String, int> badges(World w, Game g, {bool riding = false}) => {
   'research': w.points <= 0 ? 0 : abilities.where((a) => g.researchBlock(a) == null).length,
   'wheels': w.activeDelivery == null ? 0 : 1,
   'driver': riding ? 1 : 0,
-  'tasks': g.dailiesReady,
+  if (asideOn) 'tasks': g.dailiesReady,
 };
 
 class HomeScreen extends ConsumerStatefulWidget {

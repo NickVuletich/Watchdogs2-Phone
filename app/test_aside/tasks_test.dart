@@ -4,7 +4,7 @@ import 'package:halftone/core/content/vehicles.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 /// Events that finish [d] at once.
 Iterable<Draft> _finish(Daily d) => [

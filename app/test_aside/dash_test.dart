@@ -10,7 +10,7 @@ import 'package:halftone/core/services/position.dart';
 import 'package:halftone/core/services/routes.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 void main() {
   final streets = Streets(File('assets/map/roads.bin').readAsBytesSync().buffer.asByteData());

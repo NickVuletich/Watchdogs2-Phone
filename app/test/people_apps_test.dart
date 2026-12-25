@@ -3,6 +3,7 @@ import 'package:halftone/apps/scout/feed.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/content/lessons.dart';
 import 'package:halftone/core/content/people.dart';
+import 'package:halftone/core/content/places.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:halftone/design/widgets.dart';
@@ -99,17 +100,17 @@ void main() {
     await p.open('/app/guide/start');
     await p.game.perform(const Draft(Ev.photoTaken, {'photo': 'x'}));
     // Enough for a few of the awards.
-    for (var i = 0; i < 5; i++) {
-      await p.game.perform(Draft(Ev.runDone, {'course': 'mission', 'score': 1500 + i * 900, 'metres': 4900}));
-      await p.game.perform(const Draft(Ev.huntDone, {'score': 2400, 'wave': 6, 'hits': 50, 'shots': 70}));
-      await p.game.perform(const Draft(Ev.duelDone, {'rival': 'kern', 'kind': 'crew', 'won': true}));
-      await p.game.perform(Draft(Ev.filmMade, {'film': 'x$i', 'seconds': 9}));
+    for (var i = 0; i < 10; i++) {
+      await p.game.perform(Draft(Ev.photoTaken, {'photo': 'y$i'}));
     }
-    expect(p.world.earned, containsAll(['r_run', 'r_hunt', 'r_duel', 'r_film']));
+    for (final id in placeById.keys.take(5)) {
+      await p.game.perform(Draft(Ev.placeVisited, {'place': id}));
+    }
+    expect(p.world.earned, containsAll(['r_photo', 'r_places', 'r_boots']));
     await p.open('/app/ops/awards');
     await p.settle(3000);
     await p.shot('awards');
-    await p.tap(find.bySemanticsLabel(RegExp('^Nothing There')));
+    await p.tap(find.bySemanticsLabel(RegExp('^Shutterbug')));
     await p.shot('awards_one');
     await t.tapAt(const Offset(200, 300));
     await p.settle();

@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' show timeZoneDatabase;
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 void main() {
   test('when an alarm rings next', () {

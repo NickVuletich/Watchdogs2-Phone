@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/services/actions.dart';
+import '../core/content/catalogue.dart';
 import '../core/services/alerts.dart';
 import '../core/services/clockwork.dart';
 import '../core/services/game.dart';
@@ -40,12 +41,13 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
       await ref.read(worldProvider.notifier).startIfNew();
       if (mounted) await _resume();
       if (mounted) await alerts.resume();
+      if (!asideOn && mounted) await ref.read(clockworkProvider.notifier).standDown();
     });
     // Deliveries finish even if nobody is looking at Car Delivery.
     _settle = Timer.periodic(const Duration(seconds: 1), (_) {
       final g = ref.read(worldProvider.notifier), d = g.world.activeDelivery;
       if (d != null && !d.arrives.isAfter(g.now)) unawaited(g.settleDeliveries());
-      unawaited(ref.read(clockworkProvider.notifier).check());
+      if (asideOn) unawaited(ref.read(clockworkProvider.notifier).check());
     });
   }
 

@@ -544,7 +544,7 @@ class _Alerts extends ConsumerWidget {
           ),
           InkSwitch(
             'System alerts',
-            about: 'Deliveries and the daily challenges, while the app is closed. Alarms ask for themselves.',
+            about: 'Deliveries, while the app is closed.',
             value: p.systemAlerts,
             onChanged: (v) async {
               if (v && !await ref.read(alertsProvider).allow()) {
@@ -557,7 +557,7 @@ class _Alerts extends ConsumerWidget {
           InkSwitch('Vibration', value: p.haptics, onChanged: (v) => notes.set('haptics', v)),
         ]),
         Group(title: 'Alerts from', inset: 46, [
-          for (final id in const [
+          for (final id in [
             'ops',
             'crew',
             'research',
@@ -566,7 +566,7 @@ class _Alerts extends ConsumerWidget {
             'wheels',
             'driver',
             'depot',
-            'tasks',
+            if (asideOn) 'tasks',
           ])
             Row(
               children: [

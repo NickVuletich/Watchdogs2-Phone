@@ -259,8 +259,8 @@ class _Tools extends ConsumerWidget {
             w.breakerStars.length / levels, const Color(0xFFFFC02B), 'circuits',
           ),
           (
-            Icons.workspace_premium_sharp, 'Awards', '${w.earned.length} of ${records.length} earned', //
-            w.earned.length / records.length, const Color(0xFFFF7644), 'awards',
+            Icons.workspace_premium_sharp, 'Awards', '${earnedRecords(w)} of ${records.length} earned', //
+            earnedRecords(w) / records.length, const Color(0xFFFF7644), 'awards',
           ),
         ])
           Semantics(

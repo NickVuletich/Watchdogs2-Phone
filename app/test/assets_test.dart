@@ -31,7 +31,7 @@ void main() {
   });
 
   test('every app has its own supplied icon, as listed in docs/ASSET_INVENTORY.md', () {
-    expect(appIcons.keys.toSet(), appById.keys.toSet());
+    expect(appIcons.keys.toSet().difference(asideApps), appById.keys.toSet());
     expect(appIcons.values.toSet().length, appIcons.length, reason: 'no icon stands for two apps');
     expect(appIcons['driver'], 'arrow', reason: 'the D belongs to the driving service');
     expect(appIcons['wheels'], 'ring');

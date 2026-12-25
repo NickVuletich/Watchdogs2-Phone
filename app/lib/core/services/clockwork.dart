@@ -8,6 +8,7 @@ import 'package:just_audio/just_audio.dart' as ja;
 
 import 'alerts.dart';
 import 'game.dart';
+import 'prefs.dart';
 import 'native.dart';
 
 /// Alarms and timers are named the way the system wants it.
@@ -285,6 +286,21 @@ class Clockwork extends Notifier<Ring?> {
       await ref
           .read(alertsProvider)
           .plan('${t.id}:0', t.ends!, title: title, route: '/app/clock', tone: t.tone);
+    }
+  }
+
+  /// Clock and Challenges are set aside: nothing they planned may still go off.
+  Future<void> standDown() async {
+    for (final a in ref.read(alarmsProvider).where((a) => a.on)) {
+      await _forget(a.id);
+      await _alarms.put(a.id, a.copy(on: false).toJson());
+    }
+    for (final t in ref.read(timersProvider)) {
+      await cancel(t.id);
+    }
+    if (ref.read(prefsProvider).dailyReminder) {
+      await ref.read(alertsProvider).drop('dailies');
+      await ref.read(prefsProvider.notifier).set('dailyReminder', false);
     }
   }
 

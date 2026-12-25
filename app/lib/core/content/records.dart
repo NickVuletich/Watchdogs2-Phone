@@ -1,4 +1,5 @@
 import '../model/world.dart';
+import 'catalogue.dart';
 import 'operations.dart';
 import 'research.dart';
 
@@ -9,7 +10,18 @@ class Record {
   final int Function(World w) progress;
 }
 
-final records = <Record>[
+/// Awards that only an app on the phone can bring.
+final records = [
+  for (final r in _all)
+    if (asideOn || !_aside.contains(r.id)) r,
+];
+
+/// How many of them are earned.
+int earnedRecords(World w) => records.where((r) => w.earned.contains(r.id)).length;
+
+const _aside = {'r_streak', 'r_run', 'r_run2', 'r_hunt', 'r_duel', 'r_film'};
+
+final _all = <Record>[
   Record('r_first', 'First Impression', 'Finish an operation', 1, (w) => w.opsDone.length),
   Record('r_five', 'Second Printing', 'Finish five operations', 5, (w) => w.opsDone.length, scrip: 300),
   Record(

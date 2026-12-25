@@ -65,15 +65,15 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera takes photos with it, and Phantoms shows its creatures in the picture. Nothing leaves this phone.</string>
+	<string>Camera takes photos with it. They stay on this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Song Finder listens for a few seconds to name the song that is playing.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Maps and Photo Scout show where you are and let you check in at places nearby, and Street Run follows your run on foot. Your position stays on this phone.</string>
+	<string>Maps and Photo Scout show where you are and let you check in at places nearby. Your position stays on this phone.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Sensors shows live readings, Phantoms follows how you hold the phone, and Street Run counts your steps.</string>
+	<string>Sensors, in Settings, shows live readings from the motion and pressure sensors.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Rivals finds a second phone next to you for a duel, and Home control talks to your own Home Assistant server.</string>
+	<string>Home control, in Settings, talks to your own Home Assistant server on your home network.</string>
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Music plays songs from your own library when you turn that on.</string>
 	<key>NSAlarmKitUsageDescription</key>
@@ -84,7 +84,7 @@
 		<string>_halftone-duel._udp</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Gallery and Director save a photo or film to your library when you ask them to.</string>
+	<string>Gallery saves a photo to your library when you ask it to.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

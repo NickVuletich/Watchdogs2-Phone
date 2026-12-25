@@ -8,7 +8,7 @@ import 'package:halftone/apps/rivals/play.dart';
 import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/services/actions.dart';
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 void main() {
   test('both sides get the same board, surges do harm, and it can be mended', () {

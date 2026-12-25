@@ -1,5 +1,9 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:halftone/core/content/catalogue.dart';
+import 'package:halftone/core/content/lessons.dart';
+import 'package:halftone/core/content/records.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/game.dart';
 import 'package:halftone/design/icons.dart';
@@ -18,12 +22,33 @@ void main() {
       {
         'Maps', 'Operations', 'Research', 'Car Delivery', 'Driver', 'App Shop', 'Music', //
         'Camera', 'Gallery', 'Photo Scout', 'Guide', 'Contacts', 'Settings', //
-        // Added in version 0.3, from the brief of 24 December 2026.
-        'Clock', 'Challenges', 'Director', 'Rivals', 'Phantoms', 'Street Run',
       },
     );
     expect(movedApps.keys.where(appById.containsKey), isEmpty);
     expect([for (final m in movedApps.values) m.app], everyElement(isIn(appById.keys)));
+  });
+
+  test('a save that used the six apps now set aside opens without them', () {
+    final w = Game.replay([
+      _e(0, Ev.gameStarted, {
+        'reward': {'points': 1, 'scrip': 300},
+      }),
+      _e(1, Ev.moduleInstalled, {'app': 'ghosts', 'spend': 60}),
+      _e(2, Ev.moduleToggled, {'app': 'ghosts', 'on': false}),
+      _e(3, Ev.huntDone, {
+        'score': 900, 'wave': 3, 'hits': 240, 'shots': 300, //
+        'reward': {'scrip': 25},
+      }),
+      _e(4, Ev.dailyDone, {'day': '2026-06-01', 'daily': 'd_photo'}),
+      _e(5, Ev.recordEarned, {'record': 'r_hunt', 'name': 'Nothing There'}),
+    ]);
+    expect(asideApps.intersection(appById.keys.toSet()), isEmpty);
+    expect(w.installed.difference(appById.keys.toSet()), isEmpty);
+    expect(w.paused, isEmpty);
+    expect(w.scrip, 265, reason: 'what was earned and paid stays');
+    expect({for (final n in w.notices) n.app}.difference(appById.keys.toSet()), isEmpty);
+    expect(earnedRecords(w), 0);
+    expect(articles.map((a) => a.app), everyElement(anyOf(isNull, isIn(appById.keys))));
   });
 
   test('old links keep their place, their page and their question', () {
@@ -92,6 +117,29 @@ void main() {
       await p.open(old);
       expect(p.router.state.uri.path, now);
       expect(find.text(text), findsWidgets, reason: old);
+    }
+  });
+
+  testWidgets('no page of the phone names an app that is set aside', (t) async {
+    final p = await Phone.start(t, size: const Size(440, 4000));
+    for (final id in asideApps) {
+      await p.open('/app/$id');
+
+      expect(p.router.state.uri.path, '/', reason: id);
+    }
+    for (final r in [
+      '/',
+      '/app/depot',
+      '/app/guide',
+      '/app/settings/alerts',
+      '/app/settings/privacy',
+      '/app/ops/awards',
+    ]) {
+      await p.open(r);
+      for (final n in ['Director', 'Rivals', 'Phantoms', 'Street Run', 'Clock']) {
+        if (n == 'Clock' && r.contains('settings')) continue;
+        expect(find.textContaining(n), findsNothing, reason: '$n on $r');
+      }
     }
   });
 }

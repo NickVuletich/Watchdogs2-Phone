@@ -34,7 +34,7 @@ class _AwardsPageState extends ConsumerState<AwardsPage> {
       title: 'Awards',
       compact: true,
       sim: true,
-      tabs: ['Awards ${w.earned.length}/${records.length}', 'Numbers'],
+      tabs: ['Awards ${earnedRecords(w)}/${records.length}', 'Numbers'],
       tab: _tab,
       onTab: (i) => setState(() => _tab = i),
       child: _tab == 0

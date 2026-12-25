@@ -13,7 +13,7 @@ import 'package:halftone/design/art.dart';
 import 'package:halftone/design/widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 class _QuietScore implements Score {
   String? now;

@@ -60,7 +60,7 @@ void main() {
       'scout',
       'crew',
     };
-    expect(sim, {'ops', 'research', 'wheels', 'driver', 'scout', 'crew', 'tasks'});
+    expect(sim, {'ops', 'research', 'wheels', 'driver', 'scout', 'crew'});
     const never = [
       'services/net.dart',
       'secrets.dart',

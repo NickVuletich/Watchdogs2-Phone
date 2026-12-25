@@ -7,7 +7,7 @@ import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'phone.dart';
+import '../test/phone.dart';
 
 void main() {
   test('what is aimed at is where it is drawn', () {

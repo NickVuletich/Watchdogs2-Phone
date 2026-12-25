@@ -62,20 +62,12 @@ void main() {
     for (final r in [
       'ops/targets', 'ops/circuits', 'ops/awards', 'research/botnet', 'scout/feed', 'scout/feed/moth', //
       'deck/find', 'crew/a1', 'crew/new', 'crew/pica', 'driver/history',
-      'clock/timer',
-      'clock/watch',
-      'clock/world',
-      'rivals/boards',
-      'rivals/log',
-      'rivals/same',
-      'rivals/kern', //
-      'dash/mission', 'dash/walk', 'dash/log', 'ghosts/hunt', 'guide/film',
     ]) {
       await p.open('/app/$r');
       check(r);
     }
     for (final (app, tab) in [
-      ('rivals', 'Boards'), ('rivals', 'Played'), ('dash', 'On foot'), ('roll', 'Albums'), //
+      ('roll', 'Albums'), ('scout', 'Challenges'), ('ops', 'My goals'), ('deck', 'Playlists 0'), //
     ]) {
       await p.open('/app/$app');
       await p.tap(tab);
