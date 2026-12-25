@@ -929,19 +929,114 @@ class NowBar extends ConsumerWidget {
   }
 }
 
+/// The player before the first song: three records to start with.
+class _Silence extends ConsumerWidget {
+  const _Silence();
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context), all = ref.watch(libraryProvider);
+    if (all.isEmpty) {
+      return Empty(
+        'No music yet',
+        'Add songs in Music.',
+        action: 'Open Music',
+        onAction: () => context.go('/app/deck'),
+      );
+    }
+    final top = _firsts(all, (t) => t.album.isEmpty ? t.id : t.album).take(3).toList();
+    void play(String id) {
+      ref.tick();
+      unawaited(ref.read(playerProvider.notifier).playAll([for (final t in all) t.id], from: id));
+    }
+
+    return ColoredBox(
+      color: l.ground,
+      child: Stack(
+        children: [
+          Positioned.fill(child: Glow(tintOf(top.first), reach: .95)),
+          LayoutBuilder(
+            builder: (_, box) {
+              final side = math.min(box.maxWidth * .58, box.maxHeight * .4);
+              return Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        width: box.maxWidth - 48,
+                        height: side * 1.12,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            for (final (i, t) in top.indexed.toList().reversed)
+                              Transform.translate(
+                                offset: Offset(const [0.0, -.36, .36][i] * side, i == 0 ? 0 : side * .05),
+                                child: Transform.rotate(
+                                  angle: const [0.0, -.1, .1][i],
+                                  child: Press(
+                                    'Play ${t.title}, ${t.artist}',
+                                    onTap: () => play(t.id),
+                                    child: Container(
+                                      width: i == 0 ? side : side * .84,
+                                      height: i == 0 ? side : side * .84,
+                                      decoration: const BoxDecoration(
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Color(0x80000000),
+                                            blurRadius: 30,
+                                            offset: Offset(0, 14),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Sleeve(t, radius: 14),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      Text('Nothing playing', textAlign: TextAlign.center, style: l.title(32)),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tap a record, or start from the top.',
+                        textAlign: TextAlign.center,
+                        style: l.body(16, l.text.withValues(alpha: .8)),
+                      ),
+                      const SizedBox(height: 20),
+                      InkButton(
+                        'Play all ${all.length} songs',
+                        icon: Icons.play_arrow_sharp,
+                        wide: true,
+                        onTap: () => play(all.first.id),
+                      ),
+                      const SizedBox(height: 10),
+                      InkButton(
+                        'Open Music',
+                        icon: Icons.library_music_sharp,
+                        wide: true,
+                        quiet: true,
+                        onTap: () => context.go('/app/deck'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NowPage extends ConsumerWidget {
   const _NowPage();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(nowProvider), p = ref.watch(playerProvider), play = ref.read(playerProvider.notifier);
-    if (t == null) {
-      return Empty(
-        'Nothing playing',
-        'Choose a track in Music.',
-        action: 'Open Music',
-        onAction: () => context.go('/app/deck'),
-      );
-    }
+    if (t == null) return const _Silence();
     final l = Look.of(context), byId = {for (final t in ref.watch(libraryProvider)) t.id: t};
     final tint = tintOf(t), still = MediaQuery.disableAnimationsOf(context);
     return ColoredBox(

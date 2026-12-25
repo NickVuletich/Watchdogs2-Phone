@@ -153,7 +153,7 @@ class StatusRail extends ConsumerWidget {
                   Link.wifi => Icons.wifi_sharp,
                   Link.cell => Icons.signal_cellular_alt_sharp,
                   Link.wired || Link.other => Icons.lan_sharp,
-                  Link.none => Icons.airplanemode_active_sharp,
+                  Link.none => Icons.cloud_off_sharp,
                 },
                 size: 17,
                 color: Hue.ink,

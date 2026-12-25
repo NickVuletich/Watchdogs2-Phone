@@ -3,6 +3,7 @@ import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:halftone/core/services/position.dart';
+import 'package:halftone/core/services/prefs.dart';
 import 'package:halftone/design/widgets.dart';
 
 import 'phone.dart';
@@ -56,4 +57,52 @@ void main() {
     await p.open('/app/scout');
     await p.shot('scout');
   });
+
+  testWidgets('a real position far from the city: the map says so and offers a way on', (t) async {
+    final p = await Phone.start(
+      t,
+      docs: {
+        'prefs': {
+          'main': <String, Object?>{'motion': 'calm', 'intro': true, 'realPosition': true},
+        },
+      },
+      more: [positionProvider.overrideWith(() => _Real((lat: 40.71, lon: -74.0, accuracy: 9, course: null)))],
+    );
+    await p.open('/app/atlas');
+    expect(find.text('You are outside this map'), findsOneWidget);
+    await p.shot('atlas_away');
+    await p.tap('You are outside this map');
+    await p.shot('atlas_away_sheet');
+    await p.tap('Walk the story city');
+    expect(p.container.read(prefsProvider).realPosition, isFalse);
+    expect(find.text('You are outside this map'), findsNothing);
+    await p.settle(3000);
+  });
+
+  testWidgets('an approximate position is named as one', (t) async {
+    final p = await Phone.start(
+      t,
+      docs: {
+        'prefs': {
+          'main': <String, Object?>{'motion': 'calm', 'intro': true, 'realPosition': true},
+        },
+      },
+      more: [
+        positionProvider.overrideWith(() => _Real((lat: 37.77, lon: -122.42, accuracy: 2400, course: 90))),
+      ],
+    );
+    await p.open('/app/atlas');
+    expect(find.text('Your position is only approximate'), findsOneWidget);
+    await p.shot('atlas_rough');
+  });
+}
+
+/// A phone that knows where it is.
+class _Real extends PositionService {
+  _Real(this.fix);
+  final Fix fix;
+  @override
+  Position build() => super.build().copy(fix: fix);
+  @override
+  Future<bool> startReal() async => true;
 }

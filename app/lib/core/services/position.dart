@@ -12,7 +12,9 @@ import 'game.dart';
 import 'prefs.dart';
 import 'routes.dart';
 
-typedef Fix = ({double lat, double lon, double accuracy});
+/// A real position. [course] is where the phone is heading in degrees from
+/// north, and null while it stands still.
+typedef Fix = ({double lat, double lon, double accuracy, double? course});
 
 /// A simulated trip along real streets, in compressed time.
 @immutable
@@ -110,7 +112,14 @@ class PositionService extends Notifier<Position> {
               distanceFilter: 5,
             ),
           ).listen(
-            (e) => state = state.copy(fix: (lat: e.latitude, lon: e.longitude, accuracy: e.accuracy)),
+            (e) => state = state.copy(
+              fix: (
+                lat: e.latitude,
+                lon: e.longitude,
+                accuracy: e.accuracy,
+                course: e.speed > .7 && e.heading >= 0 ? e.heading : null,
+              ),
+            ),
             onError: (Object _) => state = state.copy(problem: 'No position yet'),
           );
       return true;

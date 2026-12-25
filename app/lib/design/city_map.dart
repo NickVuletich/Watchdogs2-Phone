@@ -88,6 +88,9 @@ const cityArea = (west: -122.52, south: 37.70, east: -122.35, north: 37.84);
 
 typedef MapPack = ({String path, MapArea area});
 
+/// Whether a map of [a] shows [s].
+bool shows(MapArea a, Spot s) => s.lat >= a.south && s.lat <= a.north && s.lon >= a.west && s.lon <= a.east;
+
 /// Reads the covered area from the start of a PMTiles file.
 MapArea? packArea(ByteData d) {
   if (d.lengthInBytes < 118 || d.getUint8(0) != 0x50 || d.getUint8(1) != 0x4D) return null;
@@ -845,16 +848,20 @@ class _DropPainter extends CustomPainter {
 
 /// You, with a soft ring.
 class HereMark extends StatelessWidget {
-  const HereMark({super.key, this.color = const Color(0xFF1463E0)});
+  const HereMark({super.key, this.color = const Color(0xFF1463E0), this.course});
   final Color color;
+
+  /// Where you are heading, in degrees from the top of the screen.
+  final double? course;
   static const box = Size(46, 46);
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _HerePainter(color));
+  Widget build(BuildContext context) => CustomPaint(painter: _HerePainter(color, course));
 }
 
 class _HerePainter extends CustomPainter {
-  _HerePainter(this.color);
+  _HerePainter(this.color, this.course);
   final Color color;
+  final double? course;
   @override
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero);
@@ -862,10 +869,22 @@ class _HerePainter extends CustomPainter {
       ..drawCircle(m, 22, Paint()..color = color.withValues(alpha: .20))
       ..drawCircle(m, 10.5, Paint()..color = const Color(0xFFFFFFFF))
       ..drawCircle(m, 7.5, Paint()..color = color);
+    if (course case final deg?) {
+      c
+        ..save()
+        ..translate(m.dx, m.dy)
+        ..rotate(deg * math.pi / 180)
+        ..drawPath(
+          Path()
+            ..addPolygon(const [Offset(0, -22), Offset(7.5, -12), Offset(0, -14.5), Offset(-7.5, -12)], true),
+          Paint()..color = color,
+        )
+        ..restore();
+    }
   }
 
   @override
-  bool shouldRepaint(_HerePainter o) => o.color != color;
+  bool shouldRepaint(_HerePainter o) => o.color != color || o.course != course;
 }
 
 IconData placeIcon(Place p) => p.fictional

@@ -74,6 +74,12 @@ class Phone {
     addTearDown(t.view.reset);
     addTearDown(() => root.deleteSync(recursive: true));
 
+    // The phone says when a charger goes in. Nothing does in a test.
+    t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/charging'),
+      (_) async => null,
+    );
+
     final now = [at ?? DateTime(2026, 6, 1, 21, 41)];
     final store = Store.memory();
     final key = GlobalKey();
@@ -179,6 +185,9 @@ class SilentAudio implements AudioEngine {
   final _ended = StreamController<void>.broadcast(sync: true);
   final loaded = <String>[];
 
+  /// Everything the player asked for, in order.
+  final calls = <String>[];
+
   void at(Duration d) => _position.add(d);
   void end() => _ended.add(null);
 
@@ -191,13 +200,29 @@ class SilentAudio implements AudioEngine {
   @override
   Stream<void> get ended => _ended.stream;
   @override
-  Future<void> load(Track t) async => loaded.add(t.id);
+  Future<void> load(Track t) async {
+    calls.add('load ${t.id}');
+    loaded.add(t.id);
+  }
+
   @override
-  Future<void> play() async => _playing.add(true);
+  Future<void> play() async {
+    calls.add('play');
+    _playing.add(true);
+  }
+
   @override
-  Future<void> pause() async => _playing.add(false);
+  Future<void> pause() async {
+    calls.add('pause');
+    _playing.add(false);
+  }
+
   @override
-  Future<void> seek(Duration d) async => _position.add(d);
+  Future<void> seek(Duration d) async {
+    calls.add('seek ${d.inSeconds}');
+    _position.add(d);
+  }
+
   @override
   Future<void> dispose() async {}
 }

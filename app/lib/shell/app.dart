@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/services/actions.dart';
 import '../core/content/catalogue.dart';
 import '../core/services/alerts.dart';
+import '../core/services/audio.dart';
 import '../core/services/clockwork.dart';
 import '../core/services/game.dart';
 import '../core/services/lockscreen.dart';
@@ -69,7 +70,10 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState s) {
     if (s == AppLifecycleState.resumed) unawaited(_resume());
     // Location stops in the background. Nothing here needs it there.
-    if (s == AppLifecycleState.paused) unawaited(ref.read(positionProvider.notifier).stopReal());
+    if (s == AppLifecycleState.paused) {
+      unawaited(ref.read(positionProvider.notifier).stopReal());
+      if (ref.read(playerProvider).id != null) unawaited(ref.read(playerProvider.notifier).keep());
+    }
   }
 
   @override

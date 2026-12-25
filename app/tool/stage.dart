@@ -29,7 +29,8 @@ import 'package:material_ui/material_ui.dart';
 /// Commands, one per line: "go /app/atlas", "seed", "photos /folder",
 /// "deliver VEHICLE", "play TRACK", "pref KEY VALUE", "wait SECONDS",
 /// "shot /file.png", "tap LABEL", "at X Y", "hold SECONDS LABEL", "drag X Y DX DY",
-/// "pinch X Y FROM TO", "size WIDTH HEIGHT TOP BOTTOM" with the safe areas.
+/// "perf SECONDS NAME" measures frames from now on and writes them next to the
+/// command file, "pinch X Y FROM TO", "size WIDTH HEIGHT TOP BOTTOM" with the safe areas.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final root = Directory('${Directory.systemTemp.path}/stage_save');
@@ -223,6 +224,25 @@ Future<void> _do(String line) async {
       final png = await image.toByteData(format: ui.ImageByteFormat.png);
       File(rest).writeAsBytesSync(png!.buffer.asUint8List());
       image.dispose();
+    case 'perf':
+      final i = rest.indexOf(' '), name = rest.substring(i + 1), seen = <FrameTiming>[];
+      void note(List<FrameTiming> t) => seen.addAll(t);
+      SchedulerBinding.instance.addTimingsCallback(note);
+      Timer(Duration(milliseconds: (double.parse(rest.substring(0, i)) * 1000).round()), () {
+        SchedulerBinding.instance.removeTimingsCallback(note);
+        String ms(Iterable<Duration> d) {
+          final l = [for (final x in d) x.inMicroseconds / 1000]..sort();
+          if (l.isEmpty) return 'none';
+          String at(double q) => l[((l.length - 1) * q).round()].toStringAsFixed(1);
+          return '${at(.5)} / ${at(.9)} / ${at(1)}';
+        }
+
+        File('${const String.fromEnvironment('STAGE')}.perf').writeAsStringSync(
+          '$name: ${seen.length} frames, build ${ms(seen.map((t) => t.buildDuration))}, '
+          'raster ${ms(seen.map((t) => t.rasterDuration))}\n',
+          mode: FileMode.append,
+        );
+      });
     case 'tap':
       final p = _find(rest);
       await _touch([

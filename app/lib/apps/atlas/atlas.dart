@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -232,15 +233,18 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
     final ride = prefs.realPosition ? null : ref.watch(rideProvider), desk = ref.read(rideDeskProvider);
     final moving = pos.travel != null || w.activeDelivery != null || ride != null;
     final now = moving ? ref.watch(tickProvider) : ref.read(clockProvider)();
+    final fix = pos.fix, area = ref.watch(mapPackProvider).value?.area ?? cityArea;
+    // A real position can be anywhere in the world, the map cannot.
+    final away = prefs.realPosition && fix != null && !shows(area, (lat: fix.lat, lon: fix.lon));
     final here = prefs.realPosition
-        ? (pos.fix == null ? null : (lat: pos.fix!.lat, lon: pos.fix!.lon))
+        ? (fix == null ? null : (lat: fix.lat, lon: fix.lon))
         : ride != null
         ? desk.whereIs(ride, now)
         : pos.simAt(now);
     final target = _target(pins);
     final op = operationById[w.tracked], step = op == null ? null : w.currentStep(op);
     final goal = placeById[step?.place];
-    final way = _route && pos.travel == null && target != null && here != null
+    final way = _route && pos.travel == null && target != null && here != null && !away
         ? ref.watch(routeProvider((from: here, to: target.at, drive: false)))
         : null;
     final drop = w.activeDelivery;
@@ -333,10 +337,13 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
           label: 'Your ride',
           onTap: () => context.push('/app/driver'),
         )
-      else if (here != null)
+      else if (here != null && !away)
         MapMark(
           here,
-          (_) => HereMark(color: prefs.realPosition ? const Color(0xFF12924F) : line),
+          (_) => HereMark(
+            color: prefs.realPosition ? const Color(0xFF12924F) : line,
+            course: prefs.realPosition && fix?.course != null ? fix!.course! - _map.turn : null,
+          ),
           size: HereMark.box,
         ),
       if (target != null)
@@ -384,6 +391,21 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       );
     } else if (prefs.realPosition && here == null) {
       foot = _Bar(Icons.location_off_sharp, pos.problem ?? 'Looking for your position');
+    } else if (away) {
+      foot = _Bar(
+        Icons.travel_explore_sharp,
+        'You are outside this map',
+        about:
+            '${distanceText(metresBetween(here!.lat, here.lon, cityCentre.lat, cityCentre.lon))} from San Francisco',
+        onTap: () => unawaited(_outside(context)),
+      );
+    } else if (prefs.realPosition && fix!.accuracy > 250) {
+      foot = _Bar(
+        Icons.blur_on_sharp,
+        'Your position is only approximate',
+        about: 'Within ${distanceText(fix.accuracy)}. Precise Location is a switch in the system settings.',
+        onTap: Geolocator.openAppSettings,
+      );
     } else if (goal != null && op != null) {
       foot = _Bar(
         Icons.star_sharp,
@@ -407,7 +429,7 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
               controller: _map,
               night: night,
               padding: EdgeInsets.only(top: 70, bottom: _covered),
-              centre: target?.at ?? here ?? (lat: cityCentre.lat, lon: cityCentre.lon),
+              centre: target?.at ?? (away ? null : here) ?? (lat: cityCentre.lat, lon: cityCentre.lon),
               zoom: target == null ? 12.7 : 14.6,
               marks: marks,
               lines: [
@@ -458,7 +480,11 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
                           _Round(Icons.route_sharp, 'Show the whole route', onTap: () => _map.fit(way.points))
                         else
                           _Round(Icons.zoom_out_map_sharp, 'Show the whole city', onTap: _map.fitAll),
-                        _Round(Icons.my_location_sharp, 'Centre on me', onTap: () => _locate(here)),
+                        _Round(
+                          Icons.my_location_sharp,
+                          'Centre on me',
+                          onTap: () => away ? unawaited(_outside(context)) : _locate(here),
+                        ),
                       ],
                     ),
                   ),
@@ -481,6 +507,44 @@ class _AtlasAppState extends ConsumerState<AtlasApp> {
       ),
     );
   }
+
+  /// What to do with a real position that this map does not show.
+  Future<void> _outside(BuildContext context) => showInkSheet<void>(context, (sheet) {
+    final l = Look.of(sheet);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('You are outside this map', style: l.title(30)),
+        const SizedBox(height: 6),
+        Text(
+          'It covers San Francisco and works without a connection. You can walk the story city from here, or add a map file of your own area.',
+          style: l.body(16),
+        ),
+        const SizedBox(height: 18),
+        InkButton(
+          'Walk the story city',
+          icon: Icons.directions_walk_sharp,
+          wide: true,
+          onTap: () {
+            Navigator.pop(sheet);
+            unawaited(_mode(true));
+          },
+        ),
+        const SizedBox(height: 10),
+        InkButton(
+          'Add a map of my area',
+          icon: Icons.map_sharp,
+          wide: true,
+          quiet: true,
+          onTap: () {
+            Navigator.pop(sheet);
+            unawaited(context.push('/app/settings/storage'));
+          },
+        ),
+      ],
+    );
+  });
 
   Future<void> _mode(bool real) async {
     final prefs = ref.read(prefsProvider.notifier);

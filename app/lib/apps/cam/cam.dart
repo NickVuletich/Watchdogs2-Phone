@@ -128,8 +128,28 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     }
     if (!mounted) return;
     if (_cams.isEmpty) return setState(() => _way = _Way.scene);
-    final back = _cams.indexWhere((c) => c.lensDirection == CameraLensDirection.back);
-    await _open(math.max(0, back));
+    await _open(math.max(0, _find(CameraLensDirection.back)));
+  }
+
+  /// The camera facing [way]. Phones have several on the back, and the plain
+  /// one is not always the first.
+  int _find(CameraLensDirection way, {CameraLensType type = CameraLensType.wide}) {
+    final i = _cams.indexWhere((c) => c.lensDirection == way && c.lensType == type);
+    return i >= 0 || type != CameraLensType.wide ? i : _cams.indexWhere((c) => c.lensDirection == way);
+  }
+
+  /// How much the open lens shows, compared with the plain one.
+  double get _lensZoom => _cams.isNotEmpty && _cams[_cam].lensType == CameraLensType.ultraWide ? .5 : 1;
+
+  /// Zooms to [z] as a person counts it, with the lens that is made for it.
+  Future<void> _zoomTo(double z) async {
+    ref.tick();
+    final back = _cams[_cam].lensDirection == CameraLensDirection.back;
+    final want = z < 1
+        ? _find(CameraLensDirection.back, type: CameraLensType.ultraWide)
+        : _find(_cams[_cam].lensDirection);
+    if (back && want >= 0 && want != _cam) await _open(want);
+    if (mounted) await _setZoom(z / _lensZoom);
   }
 
   Future<void> _open(int i) async {
@@ -174,7 +194,7 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
     final want = _cams[_cam].lensDirection == CameraLensDirection.back
         ? CameraLensDirection.front
         : CameraLensDirection.back;
-    final i = _cams.indexWhere((c) => c.lensDirection == want);
+    final i = _find(want);
     if (i < 0) return say(context, 'This device has one camera');
     await _open(i);
   }
@@ -600,37 +620,47 @@ class _CamAppState extends ConsumerState<CamApp> with WidgetsBindingObserver {
   );
 
   Widget _zooms(Look l) {
-    final own = ![1.0, 2.0, 5.0].any((z) => (_zoom - z).abs() < .05);
+    final now = _zoom * _lensZoom;
+    final wide =
+        _cams[_cam].lensDirection == CameraLensDirection.back &&
+        _find(CameraLensDirection.back, type: CameraLensType.ultraWide) >= 0;
+    final steps = [
+      if (wide) .5,
+      1.0,
+      2.0,
+      5.0,
+    ].where((z) => z < 1 || _lensZoom < 1 || (z >= _min && z <= _max));
+    final own = !steps.any((z) => (now - z).abs() < .05);
     return _Glass(
       padding: const EdgeInsets.all(3),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final z in [1.0, 2.0, 5.0])
-            if (z >= _min && z <= _max)
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => unawaited(_setZoom(z)),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  width: 44,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (_zoom - z).abs() < .05 ? l.text : const Color(0x00FFFFFF),
-                  ),
-                  child: Text(
-                    '${z.round()}x',
-                    textScaler: TextScaler.noScaling,
-                    style: l.strong(14, (_zoom - z).abs() < .05 ? Hue.ink : l.text),
-                  ),
+          for (final z in steps)
+            Press(
+              '${z < 1 ? '0.5' : z.round()} times',
+              selected: (now - z).abs() < .05,
+              onTap: _busy ? null : () => unawaited(_zoomTo(z)),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: 44,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: (now - z).abs() < .05 ? l.text : const Color(0x00FFFFFF),
+                ),
+                child: Text(
+                  z < 1 ? '.5x' : '${z.round()}x',
+                  textScaler: TextScaler.noScaling,
+                  style: l.strong(14, (now - z).abs() < .05 ? Hue.ink : l.text),
                 ),
               ),
+            ),
           if (own)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              child: Text('${_zoom.toStringAsFixed(1)}x', style: l.strong(14, l.accent)),
+              child: Text('${now.toStringAsFixed(1)}x', style: l.strong(14, l.accent)),
             ),
         ],
       ),

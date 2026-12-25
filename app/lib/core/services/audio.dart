@@ -240,12 +240,17 @@ final playheadProvider = NotifierProvider<Playhead, Duration>(Playhead.new);
 
 class Playhead extends Notifier<Duration> {
   @override
-  Duration build() => Duration.zero;
+  Duration build() =>
+      Duration(milliseconds: (ref.read(docsProvider('player'))['now']?['ms'] as num? ?? 0).toInt());
   void set(Duration d) => state = d;
 }
 
 class Player extends Notifier<Playing> {
   bool _wired = false, _counted = false;
+
+  /// The track the engine holds. After a start of the app it holds none, and
+  /// the one from last time is only shown.
+  String? _loaded;
   List<String> _plain = const [];
   final _subs = <StreamSubscription<Object?>>[];
   final _random = Random();
@@ -257,15 +262,41 @@ class Player extends Notifier<Playing> {
         unawaited(s.cancel());
       }
     });
-    return const Playing();
+    final was = ref.read(docsProvider('player')), now = was['now'];
+    final queue = (was['queue']?['ids'] as List? ?? const []).cast<String>();
+    _plain = (was['queue']?['plain'] as List? ?? queue).cast<String>();
+    return Playing(
+      queue: queue,
+      at: queue.indexOf(now?['id'] as String? ?? ''),
+      shuffle: now?['shuffle'] == true,
+      again: Again.values.asNameMap()[now?['again']] ?? Again.off,
+    );
   }
+
+  /// Remembers the place in the music, for the next start of the app.
+  Future<void> keep() async {
+    final docs = ref.read(docsProvider('player').notifier);
+    await docs.put('now', {
+      'id': state.id,
+      'ms': ref.read(playheadProvider).inMilliseconds,
+      'shuffle': state.shuffle,
+      'again': state.again.name,
+    });
+  }
+
+  Future<void> _keepQueue() =>
+      ref.read(docsProvider('player').notifier).put('queue', {'ids': state.queue, 'plain': _plain});
 
   AudioEngine _engine() {
     final e = ref.read(engineProvider);
     if (!_wired) {
       _wired = true;
       _subs.addAll([
-        e.playing.listen((v) => state = state.copy(on: v)),
+        e.playing.listen((v) {
+          final stopped = state.on && !v;
+          state = state.copy(on: v);
+          if (stopped) unawaited(keep());
+        }),
         e.ended.listen((_) => unawaited(_ended())),
         e.position.listen((d) {
           ref.read(playheadProvider.notifier).set(d);
@@ -285,6 +316,7 @@ class Player extends Notifier<Playing> {
     _plain = [...ids];
     final first = from ?? ids.first;
     state = state.copy(queue: state.shuffle ? _mixed(first) : _plain);
+    unawaited(_keepQueue());
     await _open(state.queue.indexOf(first));
   }
 
@@ -295,11 +327,13 @@ class Player extends Notifier<Playing> {
       ..shuffle(_random),
   ];
 
-  Future<void> _open(int i) async {
+  Future<void> _open(int i, {Duration from = Duration.zero}) async {
     final t = ref.read(libraryProvider).where((t) => t.id == state.queue[i]).firstOrNull;
     state = state.copy(at: i);
-    _counted = false;
-    ref.read(playheadProvider.notifier).set(Duration.zero);
+    // Going on after a restart is not a second play.
+    _counted = from.inSeconds >= 15;
+    ref.read(playheadProvider.notifier).set(from);
+    unawaited(keep());
     if (t == null) {
       state = state.copy(on: false, problem: 'This track was removed');
       return;
@@ -307,6 +341,8 @@ class Player extends Notifier<Playing> {
     try {
       final e = _engine();
       await e.load(t);
+      _loaded = t.id;
+      if (from > Duration.zero) await e.seek(from);
       await e.play();
     } on Object {
       state = state.copy(on: false, problem: '${t.title} could not be played');
@@ -315,6 +351,7 @@ class Player extends Notifier<Playing> {
 
   Future<void> toggle() async {
     if (state.id == null) return;
+    if (_loaded != state.id) return _open(state.at, from: ref.read(playheadProvider));
     state.on ? await _engine().pause() : await _engine().play();
   }
 
@@ -327,14 +364,14 @@ class Player extends Notifier<Playing> {
     final n = state.at + 1;
     if (n < state.queue.length) return _open(n);
     if (state.again != Again.off) return _open(0);
-    await _engine().pause();
-    await _engine().seek(Duration.zero);
+    if (_loaded == state.id) await _engine().pause();
+    await seek(Duration.zero);
   }
 
   /// Back to the start first; to the previous track when already there.
   Future<void> previous() async {
     if (state.id == null) return;
-    if (ref.read(playheadProvider).inSeconds > 3 || state.at == 0) return _engine().seek(Duration.zero);
+    if (ref.read(playheadProvider).inSeconds > 3 || state.at == 0) return seek(Duration.zero);
     await _open(state.at - 1);
   }
 
@@ -350,7 +387,7 @@ class Player extends Notifier<Playing> {
   Future<void> jump(int i) => _open(i);
   Future<void> seek(Duration d) async {
     ref.read(playheadProvider.notifier).set(d);
-    await _engine().seek(d);
+    if (_loaded == state.id) await _engine().seek(d);
   }
 
   void shuffle() {
@@ -361,9 +398,14 @@ class Player extends Notifier<Playing> {
     }
     final q = on ? _mixed(id) : _plain;
     state = state.copy(shuffle: on, queue: q, at: q.indexOf(id));
+    unawaited(_keepQueue());
+    unawaited(keep());
   }
 
-  void repeat() => state = state.copy(again: Again.values[(state.again.index + 1) % 3]);
+  void repeat() {
+    state = state.copy(again: Again.values[(state.again.index + 1) % 3]);
+    unawaited(keep());
+  }
 
   /// Drops a track that is being deleted.
   Future<void> forget(String id) async {
@@ -372,6 +414,8 @@ class Player extends Notifier<Playing> {
     _plain = [..._plain]..remove(id);
     final q = [...state.queue]..remove(id);
     state = state.copy(queue: q, at: now == null || now == id ? -1 : q.indexOf(now));
+    unawaited(_keepQueue());
+    unawaited(keep());
   }
 }
 

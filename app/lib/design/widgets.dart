@@ -864,6 +864,6 @@ const months = [
 String dayText(DateTime t) => '${months[t.month - 1]} ${t.day}, ${t.year}';
 
 String distanceText(double m) =>
-    m < 1000 ? '${(m / 10).round() * 10} m' : '${(m / 1000).toStringAsFixed(1)} km';
+    m < 1000 ? '${(m / 10).round() * 10} m' : '${(m / 1000).toStringAsFixed(m < 100000 ? 1 : 0)} km';
 
 String mmss(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';

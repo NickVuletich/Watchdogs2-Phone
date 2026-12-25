@@ -17,6 +17,9 @@ class FakeCamera extends CameraPlatform {
   final flashes = <FlashMode>[];
   final directions = <CameraLensDirection>[];
 
+  /// The cameras that were opened, in order.
+  final names = <String>[];
+
   /// Set to hold the permission question open.
   Completer<void>? question;
   String? refuse;
@@ -27,6 +30,7 @@ class FakeCamera extends CameraPlatform {
     await question?.future;
     if (refuse != null) throw PlatformException(code: refuse!, message: 'no');
     directions.add(d.lensDirection);
+    names.add(d.name);
     open++;
     most = max(most, open);
     return ++made;
@@ -89,6 +93,35 @@ void main() {
     CameraDescription(name: 'back', lensDirection: CameraLensDirection.back, sensorOrientation: 90),
     CameraDescription(name: 'front', lensDirection: CameraLensDirection.front, sensorOrientation: 270),
   ];
+
+  testWidgets('a phone with two lenses on the back opens the plain one, and .5x takes the wide one', (
+    t,
+  ) async {
+    const wide = CameraDescription(
+      name: 'ultra',
+      lensDirection: CameraLensDirection.back,
+      sensorOrientation: 90,
+      lensType: CameraLensType.ultraWide,
+    );
+    const plain = CameraDescription(
+      name: 'wide',
+      lensDirection: CameraLensDirection.back,
+      sensorOrientation: 90,
+      lensType: CameraLensType.wide,
+    );
+    final cam = CameraPlatform.instance = FakeCamera();
+    final p = await Phone.start(t, cameras: [wide, plain, cams[1]]);
+    await p.open('/app/cam');
+    expect(cam.names, ['wide']);
+    await p.tap('.5x');
+    expect((cam.names.last, cam.zooms.last, cam.open), ('ultra', 1, 1));
+    await p.shot('cam_wide');
+    await p.tap('2x');
+    expect((cam.names.last, cam.zooms.last), ('wide', 2));
+    await p.tap(find.bySemanticsLabel('Switch camera'));
+    expect(cam.names.last, 'front');
+    expect(find.text('.5x'), findsNothing);
+  });
 
   testWidgets('live camera: zoom, flash, switch, photo, background', (t) async {
     final cam = CameraPlatform.instance = FakeCamera();

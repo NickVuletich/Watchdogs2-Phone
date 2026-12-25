@@ -119,7 +119,7 @@ void main() {
     final p = await Phone.start(t);
     await p.game.install(appById['dash']!);
     final pos = p.container.read(positionProvider.notifier);
-    void at(Spot s) => pos.state = pos.state.copy(fix: (lat: s.lat, lon: s.lon, accuracy: 6));
+    void at(Spot s) => pos.state = pos.state.copy(fix: (lat: s.lat, lon: s.lon, accuracy: 6, course: null));
     at((lat: 37.76, lon: -122.42));
     await p.open('/app/dash/walk');
     await p.shot('dash_walk');

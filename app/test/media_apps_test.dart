@@ -8,6 +8,7 @@ import 'package:halftone/core/content/catalogue.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:halftone/core/services/audio.dart';
+import 'package:halftone/core/services/game.dart';
 import 'package:halftone/core/services/net.dart';
 import 'package:halftone/core/services/photos.dart';
 import 'package:halftone/design/art.dart';
@@ -170,6 +171,53 @@ void main() {
     audio.at(const Duration(seconds: 31));
     await p.open('/app/deck/now');
     await p.shot('deck_now');
+  });
+
+  testWidgets('the music goes on where it stopped, after the app was closed', (t) async {
+    final audio = SilentAudio();
+    final p = await Phone.start(
+      t,
+      audio: audio,
+      docs: {
+        'player': {
+          'queue': {
+            'ids': ['paper_tiger', 'halflight'],
+            'plain': ['paper_tiger', 'halflight'],
+          },
+          'now': {'id': 'halflight', 'ms': 41000, 'shuffle': false, 'again': 'all'},
+        },
+      },
+    );
+    await p.game.perform(_money);
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck/now');
+    final player = p.container.read(playerProvider);
+    expect((player.id, player.on, player.again), ('halflight', false, Again.all));
+    expect(p.container.read(playheadProvider), const Duration(seconds: 41));
+    await p.shot('deck_resumed');
+    expect(find.textContaining('Halflight', findRichText: true), findsWidgets);
+    await p.container.read(playerProvider.notifier).toggle();
+    await p.settle();
+    expect(audio.calls, containsAllInOrder(['load halflight', 'seek 41', 'play']));
+    expect(p.container.read(playerProvider).on, isTrue);
+    audio.at(const Duration(seconds: 60));
+    await p.settle();
+    expect(p.world.count('trackPlayed'), 0, reason: 'opening the app again is not a new play');
+    await p.container.read(playerProvider.notifier).toggle();
+    await p.settle();
+    expect(p.container.read(docsProvider('player'))['now'], containsPair('ms', 60000));
+  });
+
+  testWidgets('the player before the first song offers records', (t) async {
+    final audio = SilentAudio(), p = await Phone.start(t, audio: audio);
+    await p.game.perform(_money);
+    await p.game.install(appById['deck']!);
+    await p.open('/app/deck/now');
+    expect(find.text('Nothing playing'), findsOneWidget);
+    await p.shot('deck_silence');
+    await p.tap(find.textContaining('Play all'));
+    expect(audio.loaded, hasLength(1));
+    expect(find.text('Nothing playing'), findsNothing);
   });
 
   testWidgets('hear a bundled track, then refuse without a microphone', (t) async {

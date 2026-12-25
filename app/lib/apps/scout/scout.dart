@@ -155,6 +155,8 @@ class _Places extends ConsumerWidget {
                 real
                     ? here == null
                           ? ref.read(positionProvider).problem ?? 'Looking for your position'
+                          : far(near.first) > 100000
+                          ? 'These places are in San Francisco, and you are not. Switch your real position off in Maps to walk there in the story.'
                           : 'Real visits pay three times as much. Check in from ${game.checkInRange.round()} m.'
                     : 'You are walking the story city. Switch on your real position in Maps to visit places for real.',
                 style: l.small(14),

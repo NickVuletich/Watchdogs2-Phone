@@ -22,7 +22,16 @@ final powerProvider = StreamProvider<Power>((ref) async* {
   }
 
   yield await read();
-  yield* Stream.periodic(const Duration(seconds: 30)).asyncMap((_) => read());
+  // Now and then for the level, and at once when a charger goes in or out.
+  final ask = StreamController<void>();
+  final clock = Timer.periodic(const Duration(seconds: 30), (_) => ask.add(null));
+  final plug = b.onBatteryStateChanged.listen((_) => ask.add(null), onError: (Object _) {});
+  ref.onDispose(() {
+    clock.cancel();
+    unawaited(plug.cancel());
+    unawaited(ask.close());
+  });
+  yield* ask.stream.asyncMap((_) => read());
 });
 
 enum Link { wifi, cell, wired, other, none }
