@@ -429,7 +429,17 @@ class World {
         _notify(e, 'ops', 'Award: ${e.str('name')}', r.label, '/app/ops/awards', quiet: true);
       case Ev.levelUp:
         _announcedLevel = e.integer('level');
-        _notify(e, 'research', 'Level ${e.integer('level')}', '+1 research point', '/app/research');
+        // Several levels at once are one piece of news.
+        final before = notices.where((n) => !n.read && n.app == 'research' && n.title.startsWith('Level '));
+        final more = before.fold(1, (n, o) => n + (int.tryParse(o.body.split(' ').first) ?? 1));
+        notices.removeWhere(before.toSet().contains);
+        _notify(
+          e,
+          'research',
+          'Level ${e.integer('level')}',
+          '+$more research point${more == 1 ? '' : 's'}',
+          '/app/research',
+        );
       case Ev.noticesRead:
         for (final n in notices) {
           n.read = true;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,8 +10,8 @@ import '../../core/content/records.dart';
 import '../../core/content/research.dart';
 import '../../core/services/game.dart';
 import '../../design/look.dart';
-import '../../design/tokens.dart';
 import '../../design/widgets.dart';
+import 'sticker.dart';
 
 class AwardsPage extends ConsumerStatefulWidget {
   const AwardsPage({super.key});
@@ -42,14 +43,16 @@ class _AwardsPageState extends ConsumerState<AwardsPage> {
               children: [
                 LayoutBuilder(
                   builder: (_, box) {
-                    final n = math.max(2, box.maxWidth ~/ 170);
+                    final n = MediaQuery.textScalerOf(context).scale(10) > 13
+                        ? 2
+                        : math.max(3, box.maxWidth ~/ 140);
                     return Wrap(
-                      runSpacing: 22,
+                      runSpacing: 18,
                       children: [
                         for (final r in order)
                           SizedBox(
                             width: (box.maxWidth - .5) / n,
-                            child: _Medal(r, w.earned.contains(r.id), r.progress(w)),
+                            child: _Award(r, w.earned.contains(r.id), r.progress(w)),
                           ),
                       ],
                     );
@@ -138,101 +141,79 @@ const _marks = <String, (IconData, int)>{
   'r_reach2': (Icons.groups_sharp, 5), 'r_music': (Icons.headphones_sharp, 0),
 };
 
-/// A bottle-cap medal. Until it is earned the edge shows how far it is.
-class _Medal extends StatelessWidget {
-  const _Medal(this.r, this.got, this.now);
+/// The number of an award decides its cut, its second ink and how crooked it
+/// was stuck on.
+Sticker _sticker(Record r, double done, double size) {
+  final (icon, ink) = _marks[r.id] ?? (Icons.star_sharp, 0);
+  final i = records.indexOf(r);
+  return Sticker(
+    cut: Cut.values[(i * 3 + i ~/ 8) % Cut.values.length],
+    icon: icon,
+    color: _inks[ink],
+    second: _inks[(ink + 2 + i % 3) % _inks.length],
+    done: done,
+    size: size,
+    turn: ((i * 37) % 11 - 5) * .022,
+  );
+}
+
+class _Award extends StatelessWidget {
+  const _Award(this.r, this.got, this.now);
   final Record r;
   final bool got;
   final int now;
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context);
-    final (icon, ink) = _marks[r.id] ?? (Icons.star_sharp, 0);
-    final n = math.min(now, r.goal), c = _inks[ink];
-    return MergeSemantics(
-      child: Column(
-        children: [
-          Semantics(
-            label: got ? 'Earned' : 'Progress ${grouped(n)} of ${grouped(r.goal)}',
-            child: CustomPaint(
-              size: const Size.square(108),
-              painter: _MedalPainter(got ? 1 : n / r.goal, c, l.raised, l.line, got: got),
-              child: SizedBox.square(
-                dimension: 108,
-                child: Icon(icon, size: 44, color: got ? Look.on(c) : l.mute),
-              ),
+    final l = Look.of(context), n = math.min(now, r.goal);
+    final state = got ? 'Earned' : '${grouped(n)} of ${grouped(r.goal)}';
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${r.name}. ${r.about}. $state',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => unawaited(_show(context, n)),
+        child: Column(
+          children: [
+            _sticker(r, got ? 1 : math.min(.98, n / r.goal), 112),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(r.name, textAlign: TextAlign.center, style: l.title(18, got ? l.text : l.mute)),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(r.name, textAlign: TextAlign.center, style: l.title(22, got ? l.text : l.mute)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(r.about, textAlign: TextAlign.center, style: l.small(13)),
-          ),
-          Text(
-            got ? '+${r.scrip} scrip' : '${grouped(n)} of ${grouped(r.goal)}',
-            style: l.strong(13, got ? c : l.text),
-          ),
-        ],
+            if (!got) Text(state, style: l.strong(13, l.mute)),
+          ],
+        ),
       ),
     );
   }
-}
 
-class _MedalPainter extends CustomPainter {
-  _MedalPainter(this.v, this.color, this.face, this.line, {required this.got});
-  final double v;
-  final Color color, face, line;
-  final bool got;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final m = s.center(Offset.zero), r = s.width / 2;
-    final edge = Path();
-    const teeth = 24;
-    for (var i = 0; i <= teeth * 8; i++) {
-      final a = i / (teeth * 8) * math.pi * 2, q = r * (.955 + .045 * math.cos(a * teeth));
-      final p = m + Offset(math.cos(a), math.sin(a)) * q;
-      i == 0 ? edge.moveTo(p.dx, p.dy) : edge.lineTo(p.dx, p.dy);
-    }
-    c
-      ..drawPath(edge, Paint()..color = got ? color : face)
-      ..drawCircle(
-        m,
-        r * .77,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .05
-          ..color = got ? Hue.ink.withValues(alpha: .5) : line,
-      );
-    if (got) {
-      // Light from the upper left.
-      c.drawPath(
-        edge,
-        Paint()
-          ..shader = RadialGradient(
-            center: const Alignment(-.5, -.6),
-            radius: 1.1,
-            colors: [const Color(0x66FFFFFF), const Color(0x00FFFFFF), Hue.ink.withValues(alpha: .28)],
-            stops: const [0, .5, 1],
-          ).createShader(Offset.zero & s),
-      );
-    } else if (v > 0) {
-      c.drawArc(
-        Rect.fromCircle(center: m, radius: r * .77),
-        -math.pi / 2,
-        math.pi * 2 * v.clamp(0, 1),
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = r * .1
-          ..color = color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_MedalPainter o) => o.v != v || o.got != got;
+  Future<void> _show(BuildContext context, int n) => showInkSheet<void>(context, (c) {
+    final l = Look.of(c);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .82, end: 1),
+            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(c) ? 0 : 320),
+            curve: Curves.easeOutBack,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: _sticker(r, got ? 1 : math.min(.98, n / r.goal), 230),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(r.name, textAlign: TextAlign.center, style: l.title(38)),
+        const SizedBox(height: 4),
+        Text(r.about, textAlign: TextAlign.center, style: l.body(17)),
+        const SizedBox(height: 18),
+        if (!got) ...[Meter(n / r.goal, height: 12, label: 'Progress'), const SizedBox(height: 10)],
+        Fact(got ? 'Paid' : 'Pays', '${r.scrip} scrip'),
+        if (!got) Fact('So far', '${grouped(n)} of ${grouped(r.goal)}'),
+      ],
+    );
+  });
 }

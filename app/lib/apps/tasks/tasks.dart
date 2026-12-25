@@ -123,7 +123,12 @@ class _StampCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('${months[monday.month - 1]} ${monday.day}', style: l.title(26, _ink))),
+              Expanded(
+                child: Text(
+                  'Week of ${months[monday.month - 1].substring(0, 3)} ${monday.day}',
+                  style: l.title(26, _ink),
+                ),
+              ),
               Text(all == 1 ? '1 stamp so far' : '$all stamps so far', style: l.strong(14, _soft)),
             ],
           ),

@@ -557,7 +557,17 @@ class _Alerts extends ConsumerWidget {
           InkSwitch('Vibration', value: p.haptics, onChanged: (v) => notes.set('haptics', v)),
         ]),
         Group(title: 'Alerts from', inset: 46, [
-          for (final id in const ['ops', 'crew', 'research', 'atlas', 'scout', 'wheels', 'driver', 'depot'])
+          for (final id in const [
+            'ops',
+            'crew',
+            'research',
+            'atlas',
+            'scout',
+            'wheels',
+            'driver',
+            'depot',
+            'tasks',
+          ])
             Row(
               children: [
                 AppIcon(id, size: 34),
@@ -910,7 +920,7 @@ class _About extends ConsumerWidget {
         ),
         const SizedBox(height: 18),
         Group([
-          Fact('Version', info == null ? '0.2' : '${info.version} (${info.buildNumber})'),
+          Fact('Version', info == null ? '0.3' : '${info.version} (${info.buildNumber})'),
           const Fact('Build', kReleaseMode ? 'release' : (kProfileMode ? 'profile' : 'debug')),
         ]),
         Group(title: 'Credits', [

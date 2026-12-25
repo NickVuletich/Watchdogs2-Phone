@@ -22,7 +22,9 @@ final class Alarms: NSObject {
 
   private static func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     if call.method == "zone" { return result(TimeZone.current.identifier) }
-    #if canImport(AlarmKit)
+    // In the simulator of iOS 26.5 the home screen crashes when a system alarm
+    // plays its tone, so alarms are notifications there.
+    #if canImport(AlarmKit) && !targetEnvironment(simulator)
       if #available(iOS 26.0, *) {
         let a = call.arguments as? [String: Any] ?? [:]
         Task { @MainActor in result(await answer(call.method, a)) }

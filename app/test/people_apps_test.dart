@@ -98,8 +98,21 @@ void main() {
     expect(p.world.lessons, {'heat'});
     await p.open('/app/guide/start');
     await p.game.perform(const Draft(Ev.photoTaken, {'photo': 'x'}));
+    // Enough for a few of the awards.
+    for (var i = 0; i < 5; i++) {
+      await p.game.perform(Draft(Ev.runDone, {'course': 'mission', 'score': 1500 + i * 900, 'metres': 4900}));
+      await p.game.perform(const Draft(Ev.huntDone, {'score': 2400, 'wave': 6, 'hits': 50, 'shots': 70}));
+      await p.game.perform(const Draft(Ev.duelDone, {'rival': 'kern', 'kind': 'crew', 'won': true}));
+      await p.game.perform(Draft(Ev.filmMade, {'film': 'x$i', 'seconds': 9}));
+    }
+    expect(p.world.earned, containsAll(['r_run', 'r_hunt', 'r_duel', 'r_film']));
     await p.open('/app/ops/awards');
+    await p.settle(3000);
     await p.shot('awards');
+    await p.tap(find.bySemanticsLabel(RegExp('^Nothing There')));
+    await p.shot('awards_one');
+    await t.tapAt(const Offset(200, 300));
+    await p.settle();
     await p.tap('Numbers');
     await p.shot('awards_numbers');
   });

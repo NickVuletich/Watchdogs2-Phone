@@ -424,22 +424,26 @@ class AppPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20, compact ? 16 : 18, 12, compact ? 10 : 12),
-          child: Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 4,
-                  children: [
-                    Semantics(header: true, child: PageTitle(title, size: compact ? 24 : 34, lines: 1)),
-                    if (sim) const SimTag(),
-                  ],
+          padding: EdgeInsets.fromLTRB(20, compact ? 13 : 13, 12, compact ? 7 : 7),
+          // As high as its buttons also without one, so it stays in place from tab to tab.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 46),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 4,
+                    children: [
+                      Semantics(header: true, child: PageTitle(title, size: compact ? 24 : 34, lines: 1)),
+                      if (sim) const SimTag(),
+                    ],
+                  ),
                 ),
-              ),
-              ...actions,
-            ],
+                ...actions,
+              ],
+            ),
           ),
         ),
         if (tabs.isNotEmpty) InkTabs(tabs, value: tab, onChanged: onTab!),

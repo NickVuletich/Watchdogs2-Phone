@@ -1,4 +1,5 @@
 import AVFoundation
+import Accelerate
 import Flutter
 
 /// Writes frames drawn by the app into an MP4 file, then adds the music.
@@ -83,24 +84,21 @@ final class Film: NSObject {
     CVPixelBufferPoolCreatePixelBuffer(nil, pool, &buffer)
     guard let buffer else { return false }
     CVPixelBufferLockBaseAddress(buffer, [])
-    let row = CVPixelBufferGetBytesPerRow(buffer)
-    let to = CVPixelBufferGetBaseAddress(buffer)!.assumingMemoryBound(to: UInt8.self)
+    var turned = false
     data.withUnsafeBytes { raw in
-      let from = raw.bindMemory(to: UInt8.self).baseAddress!
-      for y in 0..<size.h {
-        var s = from + y * size.w * 4
-        var d = to + y * row
-        for _ in 0..<size.w {
-          d[0] = s[2]
-          d[1] = s[1]
-          d[2] = s[0]
-          d[3] = 255
-          s += 4
-          d += 4
-        }
-      }
+      let h = vImagePixelCount(size.h), w = vImagePixelCount(size.w)
+      var from = vImage_Buffer(
+        data: UnsafeMutableRawPointer(mutating: raw.baseAddress!), height: h, width: w, rowBytes: size.w * 4)
+      var to = vImage_Buffer(
+        data: CVPixelBufferGetBaseAddress(buffer)!, height: h, width: w,
+        rowBytes: CVPixelBufferGetBytesPerRow(buffer))
+      // Red and blue change places.
+      turned =
+        vImagePermuteChannels_ARGB8888(&from, &to, [2, 1, 0, 3], vImage_Flags(kvImageNoFlags))
+        == kvImageNoError
     }
     CVPixelBufferUnlockBaseAddress(buffer, [])
+    guard turned else { return false }
     return adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(n), timescale: rate))
   }
 

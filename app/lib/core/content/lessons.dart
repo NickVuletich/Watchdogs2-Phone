@@ -197,7 +197,7 @@ const articles = <Article>[
   Article(
     'music',
     'Adding your own music',
-    'In Music, press the add button at the top right. Files are copied into the app, so they keep playing if the original goes away.',
+    'In Music, press the add button at the top right. Files are copied into the app, so they keep playing if the original goes away. On an iPhone you can also connect the music library of the phone, at the end of the list.',
     'deck',
   ),
   Article(
@@ -206,6 +206,42 @@ const articles = <Article>[
     'Song Finder is at the top of Music. It recognises Overcast tracks by itself, with no connection. For everything else, add your own AudD key at the bottom of its page.',
     'deck',
     'find',
+  ),
+  Article(
+    'film',
+    'Cutting a film',
+    'Director turns photos from Gallery into a film. Tap New film and pick photos in the order you want. Choose a style: it sets length, movement, filter and music at once. Under Shot you change one picture and put words on it. Make the video, then save it to your photo library.',
+    'film',
+  ),
+  Article(
+    'clock',
+    'Alarms that really ring',
+    'Clock uses the alarms of the iPhone, so they ring in silent mode and while Halftone is closed. The phone asks once whether that is allowed. Without it Clock falls back to notifications, which a silent phone does not play. Timers work the same way.',
+    'clock',
+  ),
+  Article(
+    'tasks',
+    'Three challenges a day',
+    'Challenges change at midnight, the two of the week on Monday. Do what the ticket says in its app. Then come back and collect it. All three of a day make a row, and every day in the row pays a tenth more.',
+    'tasks',
+  ),
+  Article(
+    'rivals',
+    'Duels with somebody else',
+    'Rivals gives both players the same circuit. On one phone you sit across from each other. With two iPhones, both tap A phone nearby and wait a moment. Light a quarter of the board to earn a surge. The names on the boards of the week are made up, only your score is real.',
+    'rivals',
+  ),
+  Article(
+    'dash',
+    'Running the streets',
+    'Street Run has two ways to play. In the city you swipe at corners to follow the chips along the real streets. On foot it draws a round from where you stand, and the checkpoints count when you are really there. Look up before you cross: the phone does not know about traffic.',
+    'dash',
+  ),
+  Article(
+    'ghosts',
+    'Catching phantoms',
+    'Phantoms float in front of your camera. Turn round, because they come from every side, and the radar shows where. Tap one to throw the net. The phone knows its direction but not the room, so they can seem to pass through walls. Clear some space around you first.',
+    'ghosts',
   ),
   Article(
     'home',
