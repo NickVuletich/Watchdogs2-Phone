@@ -13,9 +13,12 @@ class Files {
   Directory get photos => _dir('photos');
   Directory get music => _dir('music');
   Directory get packs => _dir('packs');
+  Directory get films => _dir('films');
 
   File photo(String name) => File(p.join(photos.path, p.basename(name)));
   File track(String name) => File(p.join(music.path, p.basename(name)));
+
+  File film(String name) => File(p.join(films.path, p.basename(name)));
 
   int get used => sizeOf(root);
 

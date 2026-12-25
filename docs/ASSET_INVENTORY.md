@@ -18,7 +18,7 @@ The originals are unchanged. `app/tools/cut_icons.py` makes every icon file from
 
 ## Icons and their apps
 
-Every app on the phone has one supplied icon, and no icon is used twice. The original names are confirmed by the labels in `home-screen-01.jpg` to `-03.jpg`.
+Thirteen apps have a supplied icon, six have one drawn here, and no icon is used twice. The original names are confirmed by the labels in `home-screen-01.jpg` to `-03.jpg`.
 
 | Icon | Original app | App here | File in `app/assets/icons/` |
 |---|---|---|---|
@@ -35,6 +35,19 @@ Every app on the phone has one supplied icon, and no icon is used twice. The ori
 | Bulb | Know-It-All | Guide | `bulb.png` |
 | Contact cards | Contacts, also Multiplayer | Contacts | `cards.png` |
 | Gears | Game Options | Settings | `gears.png` |
+
+### Six icons drawn for version 0.3
+
+The apps below fill categories that were left out before. No icon was supplied for them, so `app/tools/make_new_icons.py` draws original ones in the style of the supplied sheet. A supplied icon with the same file name replaces them.
+
+| Icon | Closest original category | App here | File in `app/assets/icons/` |
+|---|---|---|---|
+| Clapperboard | Director tools | Director | `film.png` |
+| Red and blue corner with lightning | Multiplayer, leaderboards | Rivals | `rivals.png` |
+| Green badge with a tick | Challenges | Challenges | `tasks.png` |
+| Alarm clock | Alarm clock | Clock | `clock.png` |
+| Creature with one eye | Augmented reality games | Phantoms | `ghosts.png` |
+| Runner on a warning sign | Collection and traversal | Street Run | `dash.png` |
 
 The skull tile on the second sheet is another icon of the DedSec App. It is not used, because the main sheet has the eyeball.
 

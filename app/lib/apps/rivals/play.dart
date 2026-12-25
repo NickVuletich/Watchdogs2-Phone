@@ -465,53 +465,61 @@ class _Half extends StatelessWidget {
           const SizedBox(width: 10),
           SizedBox(
             width: 70,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                for (var i = 0; i < 2; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Icon(Icons.bolt_sharp, size: 32, color: i < wins ? bolt : const Color(0x40000000)),
-                  ),
-                const SizedBox(height: 8),
-                Semantics(
-                  container: true,
-                  button: true,
-                  enabled: can,
-                  label: 'Surge, ${s.surges} ready. Turns two tiles of the other side',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: onSurge,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      width: 70,
-                      height: 78,
-                      decoration: ShapeDecoration(
-                        color: can ? bolt : const Color(0x33000000),
-                        shape: const SlantBorder(8),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < 2; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: Icon(
+                        Icons.bolt_sharp,
+                        size: 32,
+                        color: i < wins ? bolt : const Color(0x40000000),
                       ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.flash_on_sharp,
-                            size: 34,
-                            color: can ? const Color(0xFF14183A) : const Color(0x66FFFFFF),
-                          ),
-                          Text(
-                            can ? '${s.surges}' : 'Surge',
-                            textScaler: TextScaler.noScaling,
-                            style: l.strong(
-                              can ? 17 : 13,
-                              can ? const Color(0xFF14183A) : const Color(0x99FFFFFF),
+                    ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    enabled: can,
+                    label: 'Surge, ${s.surges} ready. Turns two tiles of the other side',
+                    excludeSemantics: true,
+                    child: GestureDetector(
+                      onTap: onSurge,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 70,
+                        height: 78,
+                        decoration: ShapeDecoration(
+                          color: can ? bolt : const Color(0x33000000),
+                          shape: const SlantBorder(8),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.flash_on_sharp,
+                              size: 34,
+                              color: can ? const Color(0xFF14183A) : const Color(0x66FFFFFF),
                             ),
-                          ),
-                        ],
+                            Text(
+                              can ? '${s.surges}' : 'Surge',
+                              textScaler: TextScaler.noScaling,
+                              style: l.strong(
+                                can ? 17 : 13,
+                                can ? const Color(0xFF14183A) : const Color(0x99FFFFFF),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -537,28 +545,41 @@ class _Other extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                face,
-                const SizedBox(height: 8),
-                Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: l.title(22)),
-                Row(
-                  children: [
-                    for (var i = 0; i < 2; i++)
-                      Icon(Icons.bolt_sharp, size: 26, color: i < wins ? bolt : const Color(0x40000000)),
-                  ],
+            child: LayoutBuilder(
+              builder: (_, box) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      face,
+                      const SizedBox(height: 8),
+                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: l.title(22)),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 2; i++)
+                            Icon(
+                              Icons.bolt_sharp,
+                              size: 26,
+                              color: i < wins ? bolt : const Color(0x40000000),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Meter(
+                        share,
+                        color: bolt,
+                        track: const Color(0x40000000),
+                        height: 10,
+                        label: '$name has current on',
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 6),
-                Meter(
-                  share,
-                  color: bolt,
-                  track: const Color(0x40000000),
-                  height: 10,
-                  label: '$name has current on',
-                ),
-              ],
+              ),
             ),
           ),
           if (s case final s?) ...[

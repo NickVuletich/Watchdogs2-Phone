@@ -8,6 +8,7 @@ import 'dash/dash.dart';
 import 'deck/deck.dart';
 import 'depot/depot.dart';
 import 'driver/driver.dart';
+import 'film/film.dart';
 import 'ghosts/ghosts.dart';
 import 'guide/guide.dart';
 import 'ops/ops.dart';
@@ -35,6 +36,7 @@ Widget buildApp(String id, String? sub, String? item, Map<String, String> q) => 
   'clock' => ClockApp(page: sub),
   'tasks' => const TasksApp(),
   'ghosts' => GhostsApp(page: sub),
+  'film' => FilmApp(film: sub),
   'rivals' => RivalsApp(page: sub),
   'dash' => DashApp(page: sub),
   'depot' => DepotApp(app: sub),
