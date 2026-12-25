@@ -12,6 +12,7 @@ import 'ghosts/ghosts.dart';
 import 'guide/guide.dart';
 import 'ops/ops.dart';
 import 'research/research.dart';
+import 'rivals/rivals.dart';
 import 'roll/roll.dart';
 import 'scout/scout.dart';
 import 'settings/settings.dart';
@@ -34,6 +35,7 @@ Widget buildApp(String id, String? sub, String? item, Map<String, String> q) => 
   'clock' => ClockApp(page: sub),
   'tasks' => const TasksApp(),
   'ghosts' => GhostsApp(page: sub),
+  'rivals' => RivalsApp(page: sub),
   'dash' => DashApp(page: sub),
   'depot' => DepotApp(app: sub),
   'guide' => GuideApp(page: sub),
