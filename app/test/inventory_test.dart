@@ -17,7 +17,9 @@ void main() {
       {for (final a in catalogue) a.name},
       {
         'Maps', 'Operations', 'Research', 'Car Delivery', 'Driver', 'App Shop', 'Music', //
-        'Camera', 'Gallery', 'Photo Scout', 'Guide', 'Contacts', 'Settings',
+        'Camera', 'Gallery', 'Photo Scout', 'Guide', 'Contacts', 'Settings', //
+        // Added in version 0.3, from the brief of 24 December 2026.
+        'Clock',
       },
     );
     expect(movedApps.keys.where(appById.containsKey), isEmpty);

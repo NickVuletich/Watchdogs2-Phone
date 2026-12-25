@@ -21,6 +21,7 @@ final class Alarms: NSObject {
   }
 
   private static func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    if call.method == "zone" { return result(TimeZone.current.identifier) }
     #if canImport(AlarmKit)
       if #available(iOS 26.0, *) {
         let a = call.arguments as? [String: Any] ?? [:]

@@ -17,6 +17,7 @@ import 'package:halftone/core/data/db.dart';
 import 'package:halftone/core/model/events.dart';
 import 'package:halftone/core/model/world.dart';
 import 'package:halftone/core/services/audio.dart';
+import 'package:halftone/core/services/clockwork.dart';
 import 'package:halftone/core/services/files.dart';
 import 'package:halftone/core/services/game.dart';
 import 'package:halftone/design/art.dart';
@@ -96,6 +97,7 @@ class Phone {
           filesProvider.overrideWithValue(Files(root)),
           camerasProvider.overrideWithValue(() async => cameras),
           engineProvider.overrideWithValue(audio ?? SilentAudio()),
+          bellProvider.overrideWithValue(QuietBell()),
           if (mic != null) micProvider.overrideWithValue(mic),
           ...more,
         ],
@@ -160,6 +162,14 @@ class Phone {
       f.writeAsBytesSync(png!.buffer.asUint8List());
     });
   }
+}
+
+class QuietBell implements Bell {
+  String? now;
+  @override
+  Future<void> ring(String tone) async => now = tone;
+  @override
+  Future<void> stop() async => now = null;
 }
 
 /// Plays nothing, but behaves like a player. Tests move it with [at] and [end].

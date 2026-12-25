@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'atlas/atlas.dart';
 import 'cam/cam.dart';
+import 'clock/clock.dart';
 import 'crew/crew.dart';
 import 'deck/deck.dart';
 import 'depot/depot.dart';
@@ -27,6 +28,7 @@ Widget buildApp(String id, String? sub, String? item, Map<String, String> q) => 
   'roll' => RollApp(photo: sub),
   'deck' => DeckApp(page: sub),
   'crew' => ContactsApp(page: sub, edit: item == 'edit'),
+  'clock' => ClockApp(page: sub),
   'depot' => DepotApp(app: sub),
   'guide' => GuideApp(page: sub),
   'settings' => SettingsApp(section: sub),

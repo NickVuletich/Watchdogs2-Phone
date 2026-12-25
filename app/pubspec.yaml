@@ -66,6 +66,7 @@ flutter:
     - assets/map/roads.bin
     - assets/map/glyphs/NotoSans/
     - assets/music/
+    - assets/tones/
     - assets/fonts/Archivo-OFL.txt
     - assets/fonts/DepartureMono-LICENSE.txt
   fonts:

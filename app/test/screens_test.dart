@@ -14,6 +14,7 @@ const _routes = [
   '/app/scout/feed/moth', '/app/cam', '/app/roll', '/app/wheels', '/app/wheels/gnat', '/app/driver',
   '/app/driver/history', '/app/deck', '/app/deck/now', '/app/deck/find', '/app/guide',
   '/app/guide/heat', '/app/guide/start', '/app/depot', '/app/depot/deck', '/app/settings',
+  '/app/clock', '/app/clock/timer', '/app/clock/watch', '/app/clock/world', //
   '/app/settings/you',
   '/app/settings/weather',
   '/app/settings/look',

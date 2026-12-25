@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/services/actions.dart';
 import '../core/services/alerts.dart';
+import '../core/services/clockwork.dart';
 import '../core/services/game.dart';
 import '../core/services/lockscreen.dart';
 import '../core/services/position.dart';
@@ -15,6 +16,7 @@ import '../design/icons.dart';
 import '../design/look.dart';
 import '../design/tokens.dart';
 import 'intro.dart';
+import 'ringing.dart';
 import 'router.dart';
 
 class PhoneApp extends ConsumerStatefulWidget {
@@ -43,6 +45,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
     _settle = Timer.periodic(const Duration(seconds: 1), (_) {
       final g = ref.read(worldProvider.notifier), d = g.world.activeDelivery;
       if (d != null && !d.arrives.isAfter(g.now)) unawaited(g.settleDeliveries());
+      unawaited(ref.read(clockworkProvider.notifier).check());
     });
   }
 
@@ -98,7 +101,7 @@ class _PhoneAppState extends ConsumerState<PhoneApp> with WidgetsBindingObserver
               textScaler: mq.textScaler.clamp(minScaleFactor: .9, maxScaleFactor: 1.35),
             ),
             // Its own overlay, because this sits outside the router's.
-            child: ready ? child! : Overlay.wrap(child: const Intro()),
+            child: ready ? Ringing(child: child!) : Overlay.wrap(child: const Intro()),
           ),
         );
       },

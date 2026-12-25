@@ -52,6 +52,18 @@ class AppManifest {
 
 const catalogue = <AppManifest>[
   AppManifest(
+    'clock',
+    'Clock',
+    'Kern Motors',
+    'Tools',
+    'Alarms with tones of its own, several timers, a stopwatch and the time in other cities.',
+    Hue.flare,
+    Reality.real,
+    core: true,
+    preinstalled: true,
+    needs: ['Alarms or notifications, when you set one'],
+  ),
+  AppManifest(
     'atlas',
     'Maps',
     'Plate & Co.',

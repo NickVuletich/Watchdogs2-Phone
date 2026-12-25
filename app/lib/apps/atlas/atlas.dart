@@ -12,6 +12,7 @@ import '../../core/content/places.dart';
 import '../../core/content/vehicles.dart';
 import '../../core/model/world.dart';
 import '../../core/services/actions.dart';
+import '../../core/services/alerts.dart';
 import '../../core/services/game.dart';
 import '../../core/services/position.dart';
 import '../../core/services/prefs.dart';
@@ -835,6 +836,23 @@ class _Card extends ConsumerWidget {
     if (context.mounted) say(context, m ?? 'Checked in at ${place.name}');
   }
 
+  Future<void> _watch(BuildContext context, WidgetRef ref, {required bool on}) async {
+    final docs = ref.read(docsProvider('arrivals').notifier), alerts = ref.read(alertsProvider);
+    if (!on) {
+      await docs.remove(t.id);
+      return alerts.leavePlace(t.id);
+    }
+    final route = placeById.containsKey(t.id) ? '/app/atlas?place=${t.id}' : '/app/atlas';
+    final ok = await alerts.watchPlace(t.id, t.name, t.at.lat, t.at.lon, route);
+    if (ok) await docs.put(t.id, {'name': t.name});
+    if (context.mounted) {
+      say(
+        context,
+        ok ? 'One alert when you get there' : 'Allow notifications and location in the system settings',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = Look.of(context);
@@ -843,6 +861,7 @@ class _Card extends ConsumerWidget {
     final d = here == null ? null : metresBetween(here!.lat, here!.lon, t.at.lat, t.at.lon);
     final op = operationById[w.tracked], step = op == null ? null : w.currentStep(op);
     final place = placeById[t.id], last = w.visited[t.id];
+    final watched = ref.watch(docsProvider('arrivals')).containsKey(t.id);
     final near = d != null && d <= game.checkInRange;
     final here_ = [
       for (final e in entities)
@@ -1028,6 +1047,13 @@ class _Card extends ConsumerWidget {
                   onTap: () => context.push(
                     '/app/wheels/send?lat=${t.at.lat}&lon=${t.at.lon}&dest=${t.id.isEmpty ? 'point' : t.id}',
                   ),
+                ),
+              if ((place == null ? t.pin : !place.fictional) && ref.watch(arrivalsHereProvider).value == true)
+                _Act(
+                  Icons.notifications_active_sharp,
+                  watched ? 'Alert is on' : 'Alert me there',
+                  on: watched,
+                  onTap: () => _watch(context, ref, on: !watched),
                 ),
               if (t.pin) ...[
                 _Act(Icons.edit_sharp, 'Rename', onTap: onRename),

@@ -18,6 +18,8 @@ const appIcons = {
   'crew': 'cards',
   'settings': 'gears',
   'roll': 'gallery',
+  // Drawn for this project, tools/make_new_icons.py.
+  'clock': 'clock',
 };
 
 const background = AssetImage('assets/backgrounds/home.png');

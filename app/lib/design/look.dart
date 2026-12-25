@@ -251,6 +251,20 @@ const looks = <String, Look>{
     radius: 12,
     tabs: TabStyle.pill,
   ),
+  // The red of an alarm clock, white dials.
+  'clock': Look(
+    ground: Color(0xFFCB2A25),
+    surface: Color(0xFFB01F1B),
+    raised: Color(0xFF93150F),
+    line: Color(0xFFE77A72),
+    text: Color(0xFFFFFFFF),
+    mute: Color(0xFFFFD5D0),
+    accent: Color(0xFFFFFFFF),
+    width: 84,
+    weight: 780,
+    radius: 22,
+    tabs: TabStyle.pill,
+  ),
   // Quiet and clear.
   'settings': Look(
     ground: Color(0xFFEDF1F3),

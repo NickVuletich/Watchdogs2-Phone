@@ -544,7 +544,7 @@ class _Alerts extends ConsumerWidget {
           ),
           InkSwitch(
             'System alerts',
-            about: 'Tells you when a delivery arrives while the app is closed.',
+            about: 'Deliveries and the daily challenges, while the app is closed. Alarms ask for themselves.',
             value: p.systemAlerts,
             onChanged: (v) async {
               if (v && !await ref.read(alertsProvider).allow()) {
