@@ -1,4 +1,17 @@
-# The six new apps of version 0.3
+# Apps that are not on the phone
+
+**Set aside on 25 December 2026.** Six apps were built for version 0.3 and then taken off the phone at the owner's request: they pulled the project towards a collection of small games. They stay in the code behind a build switch, and none returns without the owner's approval.
+
+## Before any new app
+
+A proposal comes first, as a page in `docs/`, and code only after it is approved. It says:
+
+1. **Purpose.** What a person does with it, and when they would open it.
+2. **Reference research.** What the original phone or a real phone does, with sources.
+3. **Interface.** The screens, drawn or described, and what is real and what is simulated.
+4. **What it adds to the phone.** Which of the 13 apps it works with, and why it cannot be a part of one of them.
+
+## What the six are
 
 The original phone has entries that version 0.2 left out: Director's Cut, Multiplayer, Leaderboard, Challenges, Alarm Clock, the augmented reality game NVZN and the collecting game Cash Run. The owner asked for original equivalents where they are feasible. This page says what the originals did, what was built instead, and what is not proven yet.
 
@@ -28,6 +41,14 @@ Nothing was copied: no names, art, sounds, texts or level layouts. The icons wer
 
 **Street Run.** 75 seconds through one of six real neighbourhoods. Or outside: it places things to collect on the streets around you and follows your position while the app is open.
 
-## Not proven yet
+## Not proven
 
 These need real iPhones and have not run on one: a duel between two phones, following the phone's movement in Phantoms, a run on foot, and the sound of a system alarm.
+
+## Looking at them
+
+```bash
+flutter run --dart-define=ASIDE=true
+```
+
+Their tests are in `app/test_aside/`, pictures of them in [docs/screenshots/aside](screenshots/aside).

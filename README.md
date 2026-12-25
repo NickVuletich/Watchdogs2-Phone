@@ -1,15 +1,15 @@
 # Halftone
 
-A phone inside your phone. Halftone is a Flutter app with its own home screen, status rail, alerts and 19 apps that share one fictional city. It is inspired by the smartphone in Watch Dogs 2. The app icons and the background are supplied pictures from that game (see [Credits](#credits)); names, writing, music and code are original. "Halftone" is a working title.
+A phone inside your phone. Halftone is a Flutter app with its own home screen, status rail, alerts and 13 apps that share one fictional city. It is inspired by the smartphone in Watch Dogs 2. The app icons and the background are supplied pictures from that game (see [Credits](#credits)); names, writing, music and code are original. "Halftone" is a working title.
 
-Some of it is real: camera, photos, contacts, music, alarms, films from your photos, offline maps, position, sensors, song recognition, weather and home control. Some of it is a game: hacking targets, the botnet, vehicles, passengers, crew, social feed, rivals and money. Everything in the game half says Simulated once in each app and has no access to the network, which a test enforces.
+Some of it is real: camera, photos, contacts, music, offline maps, position, sensors, song recognition, weather and home control. Some of it is a game: hacking targets, the botnet, vehicles, passengers, crew, social feed and money. Everything in the game half says Simulated once in each app and has no access to the network, which a test enforces.
 
 - [PROGRESS.md](PROGRESS.md): what exists, and the state of each app
 - [TODO.md](TODO.md): what comes next, in order
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code is built, and how to add an app
 - [DECISIONS.md](DECISIONS.md): choices and the reasons for them
 - [TEST_RESULTS.md](TEST_RESULTS.md): what was tested, how, and what was not
-- [docs/NEW_APPS.md](docs/NEW_APPS.md): the six apps added in version 0.3, and where they come from
+- [docs/NEW_APPS.md](docs/NEW_APPS.md): six apps that were built and then set aside, and what any new app needs first
 - [docs/BEFORE_AFTER.md](docs/BEFORE_AFTER.md): every app in version 0.1 and 0.2, side by side
 - [docs/](docs/): the research and the original plan
 
@@ -68,6 +68,12 @@ flutter analyze
 
 ```bash
 flutter test --enable-impeller
+```
+
+The six apps that are set aside have their own tests, so that they keep working:
+
+```bash
+flutter test --enable-impeller --dart-define=ASIDE=true test_aside
 ```
 
 The tour runs the real app on the Mac, with the real map, sound and database, and saves a picture of every screen:

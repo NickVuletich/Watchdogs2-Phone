@@ -83,3 +83,19 @@ Newest first. The eight decisions from the approved plan are in [docs/ARCHITECTU
 **Director draws the film with the same code as the preview.** What you see is what is written. The picture is encoded once; adding the music copies it.
 
 **One `Press` for everything drawn that can be pressed.** Seven buttons could be heard but not used by a screen reader. The shared control and a test prevent that now.
+
+## 25 December 2026, back to 13 apps
+
+**Six apps set aside, not deleted.** The owner wants one immersive phone, not a collection of small games. `ASIDE` in the build switches them on for their tests; a normal build leaves their pages out. Their iOS code and tones are still in it, unused. The state with all 19 is the local tag `halftone-0.3-all-apps`.
+
+**New apps start as a proposal.** Purpose, research, interface and what it adds to the phone, agreed before any code. See [docs/NEW_APPS.md](docs/NEW_APPS.md#before-any-new-app).
+
+**Nothing is taken from a save that used the six.** Their events stay in the record. Money and levels are what they were.
+
+**The player remembers, but does not start by itself.** After a restart the last song waits where it stopped. Going on with it does not count as a new play.
+
+**Away from San Francisco, Maps says so.** The map covers one city. A real position elsewhere used to move it to empty water. Now it stays on the city and offers the story walk or a map of your own.
+
+**The error output is closed in release builds.** The map engine writes there and stops the whole app when nobody can read it any more, for example after the cable is pulled out of a phone started from Xcode.
+
+**48 MB of decoded pictures at most.** Enough for one vehicle from every side. The whole app needs about a quarter less memory after a tour through all pages, and scrolling stayed as smooth.

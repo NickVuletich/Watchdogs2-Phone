@@ -251,6 +251,11 @@ class Player extends Notifier<Playing> {
   /// The track the engine holds. After a start of the app it holds none, and
   /// the one from last time is only shown.
   String? _loaded;
+
+  /// Counts what was asked for, so that a slow track never plays over the one
+  /// chosen after it.
+  int _asked = 0;
+  bool _loading = false;
   List<String> _plain = const [];
   final _subs = <StreamSubscription<Object?>>[];
   final _random = Random();
@@ -293,12 +298,15 @@ class Player extends Notifier<Playing> {
       _wired = true;
       _subs.addAll([
         e.playing.listen((v) {
+          // Until the track is there, the button shows what was asked for.
+          if (_loading) return;
           final stopped = state.on && !v;
           state = state.copy(on: v);
           if (stopped) unawaited(keep());
         }),
         e.ended.listen((_) => unawaited(_ended())),
         e.position.listen((d) {
+          if (_loading) return;
           ref.read(playheadProvider.notifier).set(d);
           // A play counts after fifteen seconds, once.
           if (!_counted && d.inSeconds >= 15 && state.id != null) {
@@ -328,34 +336,51 @@ class Player extends Notifier<Playing> {
   ];
 
   Future<void> _open(int i, {Duration from = Duration.zero}) async {
-    final t = ref.read(libraryProvider).where((t) => t.id == state.queue[i]).firstOrNull;
-    state = state.copy(at: i);
+    final t = ref.read(libraryProvider).where((t) => t.id == state.queue[i]).firstOrNull, mine = ++_asked;
+    state = state.copy(at: i, on: t != null);
+    _loading = t != null;
+    _loaded = null;
     // Going on after a restart is not a second play.
     _counted = from.inSeconds >= 15;
     ref.read(playheadProvider.notifier).set(from);
     unawaited(keep());
     if (t == null) {
+      if (_wired) unawaited(_engine().pause());
       state = state.copy(on: false, problem: 'This track was removed');
       return;
     }
     try {
       final e = _engine();
       await e.load(t);
-      _loaded = t.id;
+      if (mine != _asked) return;
       if (from > Duration.zero) await e.seek(from);
-      await e.play();
+      if (mine != _asked) return;
+      _loaded = t.id;
+      _loading = false;
+      // Pause can be pressed while the track is still loading.
+      state.on ? await e.play() : await e.pause();
     } on Object {
+      if (mine != _asked) return;
+      _loading = false;
       state = state.copy(on: false, problem: '${t.title} could not be played');
     }
   }
 
   Future<void> toggle() async {
     if (state.id == null) return;
+    if (_loading) {
+      state = state.copy(on: !state.on);
+      return;
+    }
     if (_loaded != state.id) return _open(state.at, from: ref.read(playheadProvider));
     state.on ? await _engine().pause() : await _engine().play();
   }
 
   Future<void> pause() async {
+    if (_loading) {
+      state = state.copy(on: false);
+      return;
+    }
     if (_wired && state.on) await _engine().pause();
   }
 

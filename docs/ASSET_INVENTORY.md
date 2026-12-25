@@ -18,7 +18,7 @@ The originals are unchanged. `app/tools/cut_icons.py` makes every icon file from
 
 ## Icons and their apps
 
-Thirteen apps have a supplied icon, six have one drawn here, and no icon is used twice. The original names are confirmed by the labels in `home-screen-01.jpg` to `-03.jpg`.
+All 13 apps on the phone have a supplied icon, and no icon is used twice. The six apps that are [set aside](NEW_APPS.md) have one drawn here. The original names are confirmed by the labels in `home-screen-01.jpg` to `-03.jpg`.
 
 | Icon | Original app | App here | File in `app/assets/icons/` |
 |---|---|---|---|
@@ -75,7 +75,7 @@ All of it was made here on 24 December 2026, from 3D models written as code. No 
 
 `render.swift` runs the models on the Mac's graphics chip, and `trace.metal` holds the shared light and materials. The diagrams in Guide, the home plan and the instruments in Sensors are drawn in code.
 
-Added for version 0.3, also made here: six tones for Clock in `app/assets/tones/`, the six icons above, and the 30 stickers in Awards, which are drawn in code.
+Added for version 0.3, also made here: six tones for Clock in `app/assets/tones/`, the six icons above, and the stickers in Awards, 24 of them in use, which are drawn in code.
 
 ## Missing
 

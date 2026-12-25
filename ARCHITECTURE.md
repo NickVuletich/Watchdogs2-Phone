@@ -73,9 +73,9 @@ Swift code in `app/ios/Runner/`, each behind one Dart service, so an Android ver
 
 | Swift | Dart, in `core/services/` | Does |
 | --- | --- | --- |
-| `Clock.swift` | `clockwork.dart` | System alarms, or notifications |
-| `Film.swift` | `filmmaker.dart` | Writes frames to a video and adds the music |
-| `Nearby.swift` | `nearby.dart` | Finds and joins a second phone |
+| `Clock.swift` | `clockwork.dart` | Set aside: system alarms, or notifications |
+| `Film.swift` | `filmmaker.dart` | Set aside: writes frames to a video and adds the music |
+| `Nearby.swift` | `nearby.dart` | Set aside: finds and joins a second phone |
 | `People.swift` | `contacts.dart` | The system's contact picker and message sheet |
 | `Sound.swift` | `lockscreen.dart`, `shelf.dart` | Lock screen controls, the phone's music library |
 
@@ -83,7 +83,7 @@ Where a part is missing, as on the Mac, its page says so and offers what does wo
 
 ## Names, ids and pages
 
-An app's id is stored in saved events and never changes, so some ids are older than the names: `atlas` is Maps, `ops` Operations, `wheels` Car Delivery, `depot` App Shop, `deck` Music, `cam` Camera, `roll` Gallery, `scout` Photo Scout and `crew` Contacts. Of the newer ones, `film` is Director, `ghosts` Phantoms, `dash` Street Run and `tasks` Challenges.
+An app's id is stored in saved events and never changes, so some ids are older than the names: `atlas` is Maps, `ops` Operations, `wheels` Car Delivery, `depot` App Shop, `deck` Music, `cam` Camera, `roll` Gallery, `scout` Photo Scout and `crew` Contacts. Six more are set aside: `clock`, `tasks` (Challenges), `film` (Director), `rivals`, `ghosts` (Phantoms) and `dash` (Street Run). `asideApps` in `core/content/catalogue.dart` lists them, and `--dart-define=ASIDE=true` switches them on. Without it their pages are not compiled in.
 
 Eight apps of the first build are pages now. `movedApps` in `core/content/catalogue.dart` lists them, sends old links to the new page, and lets old saves open.
 

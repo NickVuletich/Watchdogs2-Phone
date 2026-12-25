@@ -5,27 +5,61 @@
 | Check | Command, from `app/` | Result |
 | --- | --- | --- |
 | Analysis | `flutter analyze` | No issues |
-| Tests | `flutter test --enable-impeller` | 115 of 115 pass, about 30 seconds |
+| Tests | `flutter test --enable-impeller` | 102 of 102 pass, about 30 seconds |
+| Tests of the six apps set aside | `flutter test --enable-impeller --dart-define=ASIDE=true test_aside` | 22 of 22 pass |
 | Real app on the Mac | `flutter test integration_test/tour_test.dart -d macos` | Passes, 82 seconds |
 | Simulator | `flutter build ios --simulator --debug`, then used | See below |
-| iPhone build, unsigned | `flutter build ios --release --no-codesign` | Builds, 88.4 MB |
+| iPhone build, unsigned | `flutter build ios --release --no-codesign` | Builds, 87.8 MB |
 | Android build | | Not tried. Android Studio is not installed |
 
 ## Not tested
 
 - **Running on an iPhone.** Xcode 26.6 cannot install on iOS 27.
 - **Real hardware:** camera, microphone, position, compass, motion, steps, vibration, playing with the screen off, the keychain.
-- **Two real phones** in a Rivals duel. The tests use a pretend second phone.
-- **The sound of a system alarm.** In the simulator the alarm fired on time, and then the simulator's own home screen crashed. Clock uses notifications there instead.
+- **Lenses and position on a phone.** The wide lens, being off the map and an approximate position were tested with a pretend camera and pretend positions.
+- **Music with sound, in this round.** The Mac's sound device did not answer the simulator, which waits 15 seconds for it and then plays without sound or a moving clock. The song itself was ready after 0.1 seconds. Going on after a restart was seen there: closed at 0:11, waiting at 0:11.
 - **Real services with an account:** AudD and Home Assistant were tested against stand-ins only.
 - **Speed on a phone.** Only the Mac was measured.
 - **VoiceOver.** Labels and actions are checked by a test, but nobody has listened to them.
 
-## Version 0.3 in the simulator
+## Back to 13 apps: what the audit of them found
+
+25 December 2026. Mac preview in profile mode, and a test copy in the iPhone 17 Pro Max simulator.
+
+| Fault | How it showed | Fix |
+| --- | --- | --- |
+| Opening Maps could stop the whole app | A crash on the Mac. The map engine writes to the error output and gives up when nobody reads it. Repeated on purpose, it happened every time | Release builds close that output. The same test passes now |
+| Map names with a curly apostrophe or quote were missing, 178 names in all | An error in the engine's output | The missing characters were added to the map's font |
+| Music forgot everything when the app closed | Reading the code | The queue, the song and the place in it are kept |
+| Play showed nothing until the sound began, and a second tap loaded the song again | A slow start in the simulator | The button answers at once, and the last choice wins |
+| With a real position outside San Francisco, Maps moved to empty water | Reading the code | It says so and offers two ways on |
+| On phones with several lenses, Camera opened whichever came first and never the wide one | Reading the code | It opens the main lens, and .5x takes the wide one |
+| Being offline was shown as an airplane | Reading the code | A crossed-out cloud |
+| Charging showed up to 30 seconds late | Reading the code | At once |
+| The player was an empty black page before the first song | Looking at it | Three records to start with |
+| Gallery read photos at full camera size, about 48 MB each | Reading the code | Limited to 2400 pixels, still sharp when zoomed in |
+
+**Speed on the Mac, profile build.** Frames in milliseconds, typical / slowest tenth / slowest one. A 120 Hz screen allows 8.3.
+
+| Page | Prepare | Draw |
+| --- | --- | --- |
+| Home, swiping | 0.3 / 0.4 / 3.0 | 1.6 / 2.1 / 5.0 |
+| Maps, dragging | 2.4 / 3.2 / 4.4 | 1.3 / 1.7 / 7.0 |
+| Research, dragging | 0.2 / 2.0 / 2.5 | 1.5 / 1.8 / 10.6 |
+| Car Delivery | 0.3 / 0.4 / 2.2 | 1.4 / 1.9 / 3.8 |
+| Photo Scout | 0.4 / 0.5 / 0.7 | 2.0 / 2.5 / 5.7 |
+| App Shop | 0.2 / 0.4 / 2.7 | 1.2 / 1.5 / 7.8 |
+| Gallery | 0.3 / 0.5 / 1.0 | 1.1 / 1.4 / 1.7 |
+
+**Start:** the first picture after 0.25 seconds. **Memory** after opening all 13 apps: 399 MB, before 551 MB. The highest value on the way: 463 MB, before 566 MB. One run each. A phone needs its own measurement.
+
+## Version 0.3 in the simulator, with 19 apps
+
+This section is from before the six apps were set aside.
 
 iPhone 17 Pro Max, iOS 26.5, 24 and 25 December 2026. A separate test copy with its own save was used, and has been removed again.
 
-- **Looked at:** all 19 apps. Pictures are in [docs/screenshots/v0.3](docs/screenshots/v0.3).
+- **Looked at:** all 19 apps. Pictures are in [docs/screenshots/v0.3](docs/screenshots/v0.3) and [docs/screenshots/aside](docs/screenshots/aside).
 - **Sizes:** 375 x 667, 402 x 874, 420 x 912 and 440 x 956, set inside that one simulator. Access to a smaller simulator was asked for and not answered. 320 x 568 with large text and a tablet are in the tests.
 - **Director:** a four-shot film was written to the end. The file is 6.8 seconds, 1080 x 1920, H.264 with AAC sound, 10.9 MB. After "100%" the simulator needed about 16 more seconds for the sound. A copy of that step takes 0.2 seconds on the Mac itself, so this is probably the simulator.
 - **Clock:** a one-minute timer ended on time with the app in the background, as a notification, and the ringing page opened with the app.
@@ -50,13 +84,14 @@ iPhone 17 Pro Max, iOS 26.5, 24 and 25 December 2026. A separate test copy with 
 - **The simulation:** all 15 jobs can be finished with what the game pays. The same event never counts twice. Deliveries arrive while the app is closed.
 - **Storage:** progress in a real database file survives closing and killing the app. A damaged file is reported and left alone. A backup restores everything, and a bad backup changes nothing.
 - **Every app by touch:** the main actions of each app, in its real interface.
-- **The list of apps:** exactly the 19 apps, each with its own icon. Every old link opens the right page, and a save from the 21-app version opens with nothing lost.
-- **The new apps:** alarms and timers against a pretend iOS, a film from picking to saving with a pretend video writer, a duel lost, won and broken off, a hunt, a run on the street map and one on foot, and challenges paid once.
+- **The list of apps:** exactly the 13 agreed apps, each with its own icon. No page names an app that is set aside, and a save that used one opens with nothing lost. Every old link opens the right page, and a save from the 21-app version opens with nothing lost.
+- **The apps set aside,** in `test_aside/`: alarms and timers against a pretend iOS, a film from picking to saving with a pretend video writer, a duel lost, won and broken off, a hunt, a run on the street map and one on foot, and challenges paid once.
 - **Driver:** each kind of passenger gives five stars for the right driving and few for the wrong one. A ride survives closing the app and is paid once.
 - **Contacts:** adding, checking what was typed, searching, editing, marking and deleting, by touch.
 - **Layout:** every page on a small phone with large text, a large phone and a tablet. Any overflow fails the test.
 - **First evening:** the introduction, the first two jobs, a delivery and a restart, only by touch.
-- **Camera with a fake device:** zoom, flash, switching, refusal, going to the background. It never opens twice.
+- **Music:** going on after a restart, a slow song, and choosing another one meanwhile.
+- **Camera with a fake device:** two lenses on the back, zoom, flash, switching, refusal, going to the background. It never opens twice.
 - **Song recognition:** each of the six tracks is recognised from its compressed file with noise added. Noise, silence and unknown tunes are not.
 - **Screen readers:** each button has a role and an action, and nothing is read twice.
 - **System alerts:** against a pretend iOS. An alert stays while the app is in the background, goes when you return, and opens its page.

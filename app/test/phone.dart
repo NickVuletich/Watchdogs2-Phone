@@ -185,6 +185,9 @@ class SilentAudio implements AudioEngine {
   final _ended = StreamController<void>.broadcast(sync: true);
   final loaded = <String>[];
 
+  /// Set to make loading take until it completes.
+  Completer<void>? slow;
+
   /// Everything the player asked for, in order.
   final calls = <String>[];
 
@@ -203,6 +206,7 @@ class SilentAudio implements AudioEngine {
   Future<void> load(Track t) async {
     calls.add('load ${t.id}');
     loaded.add(t.id);
+    await slow?.future;
   }
 
   @override

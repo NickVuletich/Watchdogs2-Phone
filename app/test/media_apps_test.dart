@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -206,6 +207,38 @@ void main() {
     await p.container.read(playerProvider.notifier).toggle();
     await p.settle();
     expect(p.container.read(docsProvider('player'))['now'], containsPair('ms', 60000));
+  });
+
+  testWidgets('a slow track: the button answers at once, and the last choice wins', (t) async {
+    final audio = SilentAudio(), p = await Phone.start(t, audio: audio);
+    Playing now() => p.container.read(playerProvider);
+    final player = p.container.read(playerProvider.notifier);
+    final first = audio.slow = Completer<void>();
+    unawaited(player.playAll(['night_print', 'fog_signal', 'halflight']));
+    await p.settle();
+    expect((now().id, now().on), ('night_print', true));
+    expect(audio.calls, isNot(contains('play')));
+    // Pause and play again while it loads: still one load.
+    await player.toggle();
+    expect(now().on, isFalse);
+    await player.toggle();
+    expect(audio.loaded, hasLength(1));
+    // On to the next one, which is quick.
+    audio.slow = null;
+    await player.next();
+    await p.settle();
+    expect((now().id, now().on), ('fog_signal', true));
+    first.complete();
+    await p.settle();
+    expect(audio.calls.where((c) => c == 'play'), hasLength(1), reason: 'the slow one stays silent');
+    // Paused while loading: it is ready, and silent.
+    final third = audio.slow = Completer<void>();
+    unawaited(player.next());
+    await p.settle();
+    await player.pause();
+    third.complete();
+    await p.settle();
+    expect((now().id, now().on, audio.calls.last), ('halflight', false, 'pause'));
   });
 
   testWidgets('the player before the first song offers records', (t) async {
