@@ -65,11 +65,11 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera takes photos with it. They stay on this phone.</string>
+	<string>Camera takes photos with it, and Phantoms shows its creatures in the picture. Nothing leaves this phone.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Song Finder listens for a few seconds to name the song that is playing.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Maps and Photo Scout show where you are and let you check in at places nearby. Your position stays on this phone.</string>
+	<string>Maps and Photo Scout show where you are and let you check in at places nearby, and Street Run follows your run on foot. Your position stays on this phone.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Sensors shows live readings, Phantoms follows how you hold the phone, and Street Run counts your steps.</string>
 	<key>NSLocalNetworkUsageDescription</key>

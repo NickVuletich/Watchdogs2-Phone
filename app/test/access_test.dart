@@ -74,6 +74,13 @@ void main() {
       await p.open('/app/$r');
       check(r);
     }
+    for (final (app, tab) in [
+      ('rivals', 'Boards'), ('rivals', 'Played'), ('dash', 'On foot'), ('roll', 'Albums'), //
+    ]) {
+      await p.open('/app/$app');
+      await p.tap(tab);
+      check('$app, $tab');
+    }
     expect(bad, isEmpty, reason: bad.join('\n'));
   });
 }

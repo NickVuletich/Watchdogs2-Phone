@@ -221,13 +221,18 @@ class _BoardsState extends ConsumerState<_Boards> {
               child: Row(
                 children: [
                   SizedBox(
-                    width: 38,
+                    width: 44,
                     child: Text('${i + 1}', style: l.title(24, r.me ? Look.on(bolt) : null)),
                   ),
-                  if (personById[r.id] case final p?) ...[
-                    Portrait(p.name, p.color, id: p.id, size: 34, frame: Frame.square),
-                    const SizedBox(width: 10),
-                  ],
+                  Portrait(
+                    r.name,
+                    personById[r.id]?.color ??
+                        const [redSide, Color(0xFF0E9F8E), Color(0xFF7A4DE8)][r.name.length % 3],
+                    id: r.me ? 'you' : r.id,
+                    size: 34,
+                    frame: Frame.square,
+                  ),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       r.me ? '${r.name} (you)' : r.name,
