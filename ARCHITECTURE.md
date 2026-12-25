@@ -58,7 +58,7 @@ Each app is its own brand inside one frame. The shell never changes: rails, back
 - **`look.dart`** holds one `Look` for each app: ground, surfaces, line, text, accent, width and weight of the type, corner radius, slant, and the style of its tabs. Widgets read it with `Look.of(context)`, so the same `InkButton` is a rounded pill in Music and a slanted plate in Car Delivery.
 - **Type** is Archivo in all its widths, and Departure Mono for system numbers. Sizes come from `title`, `body`, `strong` and `small` of the look.
 - **`pictures.dart`** finds the artwork: `Art.car`, `Art.person`, `Art.place`, `Art.job`, `Art.cover`, `Art.guide`, `Art.screen`. `Portrait` draws a face, or initials on a pattern when there is none.
-- **`widgets.dart`** holds the shared controls: hold to confirm, tabs, switch, sheet, facts, empty states.
+- **`widgets.dart`** holds the shared controls: `Press` for anything drawn that can be pressed, hold to confirm, tabs, switch, sheet, facts, empty states.
 - **What only one app needs stays in that app**, such as the turntable in Car Delivery, sleeves in Music and lesson diagrams in Guide.
 
 `tool/stage.dart` opens the real app on a test save of its own and follows commands from a file, for looking at screens in a simulator. It is not part of the released app.
@@ -67,9 +67,23 @@ Each app is its own brand inside one frame. The shell never changes: rails, back
 
 `design/city_map.dart` draws `assets/map/sf.pmtiles` with MapLibre in our own style, fully offline. It does not zoom out further than the whole city, and past the edge of the file the sea goes on. Every route is fitted into the part of the screen that no panel covers. `core/services/routes.dart` finds routes on `roads.bin`, a street graph built by `tools/make_roads.py`. `CityMap.plain` switches to a map drawn in Dart from the same graph. Tests use it, and the app falls back to it when the map file cannot be opened.
 
+## Parts written for iOS
+
+Swift code in `app/ios/Runner/`, each behind one Dart service, so an Android version can take its place:
+
+| Swift | Dart, in `core/services/` | Does |
+| --- | --- | --- |
+| `Clock.swift` | `clockwork.dart` | System alarms, or notifications |
+| `Film.swift` | `filmmaker.dart` | Writes frames to a video and adds the music |
+| `Nearby.swift` | `nearby.dart` | Finds and joins a second phone |
+| `People.swift` | `contacts.dart` | The system's contact picker and message sheet |
+| `Sound.swift` | `lockscreen.dart`, `shelf.dart` | Lock screen controls, the phone's music library |
+
+Where a part is missing, as on the Mac, its page says so and offers what does work.
+
 ## Names, ids and pages
 
-An app's id is stored in saved events and never changes, so some ids are older than the names: `atlas` is Maps, `ops` Operations, `wheels` Car Delivery, `depot` App Shop, `deck` Music, `cam` Camera, `roll` Gallery, `scout` Photo Scout and `crew` Contacts.
+An app's id is stored in saved events and never changes, so some ids are older than the names: `atlas` is Maps, `ops` Operations, `wheels` Car Delivery, `depot` App Shop, `deck` Music, `cam` Camera, `roll` Gallery, `scout` Photo Scout and `crew` Contacts. Of the newer ones, `film` is Director, `ghosts` Phantoms, `dash` Street Run and `tasks` Challenges.
 
 Eight apps of the first build are pages now. `movedApps` in `core/content/catalogue.dart` lists them, sends old links to the new page, and lets old saves open.
 

@@ -65,3 +65,21 @@ Newest first. The eight decisions from the approved plan are in [docs/ARCHITECTU
 **Archivo and Departure Mono stay.** Both are free to use. The fonts of the original are commercial.
 
 **Saved data did not change.** No event, rule or saved field changed in v0.2. The changes outside the design are texts in Guide, one new preference (dark maps) and a helper that draws part of a route.
+
+## 25 December 2026, version 0.3, completion
+
+**Six apps for seven categories.** Multiplayer and leaderboards belong together, because a board without a game to play is empty. See [docs/NEW_APPS.md](docs/NEW_APPS.md).
+
+**No server.** Real online play needs accounts, hosting and moderation. Two phones talk to each other directly, and the names on the boards are fictional and marked.
+
+**Original icons for the six new apps.** Nothing was supplied for them, and the owner asked for original artwork in v0.3. A supplied file with the same name replaces one.
+
+**The system rings, not the app.** iOS stops apps in the background, so an alarm that depends on the app can fail. Clock hands alarms to iOS 26 (AlarmKit), or to notifications on older systems. The simulator always uses notifications, because its home screen crashed inside Apple's own code when a system alarm played its tone.
+
+**Contacts are picked, not read.** The system's own picker gives the app only the people you choose, so no permission for the whole address book is needed.
+
+**Phantoms use direction only.** The motion sensors work on every iPhone and in poor light. ARKit would keep creatures in place while you walk, at the price of battery and a second camera path.
+
+**Director draws the film with the same code as the preview.** What you see is what is written. The picture is encoded once; adding the music copies it.
+
+**One `Press` for everything drawn that can be pressed.** Seven buttons could be heard but not used by a screen reader. The shared control and a test prevent that now.

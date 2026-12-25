@@ -1,40 +1,67 @@
 # Test results
 
-24 December 2026, on a MacBook Pro with M3 Pro, macOS 26.6.2, Flutter 3.50.4, Xcode 26.6.
+25 December 2026, on a MacBook Pro with M3 Pro, macOS 26.6.2, Flutter 3.50.4, Xcode 26.6.
 
 | Check | Command, from `app/` | Result |
 | --- | --- | --- |
 | Analysis | `flutter analyze` | No issues |
-| Tests | `flutter test --enable-impeller` | 87 of 87 pass, about 20 seconds |
-| Real app on the Mac | `flutter test integration_test/tour_test.dart -d macos` | Passes, about one minute after the build |
-| Simulator | `flutter build ios --simulator --debug`, then used | All 13 apps of version 0.2 opened and used, see below |
-| iPhone build, unsigned | `flutter build ios --release --no-codesign` | Builds, 84.6 MB. It was 63.8 MB before the new artwork |
+| Tests | `flutter test --enable-impeller` | 115 of 115 pass, about 30 seconds |
+| Real app on the Mac | `flutter test integration_test/tour_test.dart -d macos` | Passes, 82 seconds |
+| Simulator | `flutter build ios --simulator --debug`, then used | See below |
+| iPhone build, unsigned | `flutter build ios --release --no-codesign` | Builds, 88.4 MB |
 | Android build | | Not tried. Android Studio is not installed |
 
 ## Not tested
 
 - **Running on an iPhone.** Xcode 26.6 cannot install on iOS 27.
-- **Real hardware:** camera, microphone, position, compass, motion, vibration, playing with the screen off, the keychain.
+- **Real hardware:** camera, microphone, position, compass, motion, steps, vibration, playing with the screen off, the keychain.
+- **Two real phones** in a Rivals duel. The tests use a pretend second phone.
+- **The sound of a system alarm.** In the simulator the alarm fired on time, and then the simulator's own home screen crashed. Clock uses notifications there instead.
 - **Real services with an account:** AudD and Home Assistant were tested against stand-ins only.
 - **Speed on a phone.** Only the Mac was measured.
-- **VoiceOver.** The labels were read as text in the simulator and are checked by a test, but nobody has listened to them.
+- **VoiceOver.** Labels and actions are checked by a test, but nobody has listened to them.
+
+## Version 0.3 in the simulator
+
+iPhone 17 Pro Max, iOS 26.5, 24 and 25 December 2026. A separate test copy with its own save was used, and has been removed again.
+
+- **Looked at:** all 19 apps. Pictures are in [docs/screenshots/v0.3](docs/screenshots/v0.3).
+- **Sizes:** 375 x 667, 402 x 874, 420 x 912 and 440 x 956, set inside that one simulator. Access to a smaller simulator was asked for and not answered. 320 x 568 with large text and a tablet are in the tests.
+- **Director:** a four-shot film was written to the end. The file is 6.8 seconds, 1080 x 1920, H.264 with AAC sound, 10.9 MB. After "100%" the simulator needed about 16 more seconds for the sound. A copy of that step takes 0.2 seconds on the Mac itself, so this is probably the simulator.
+- **Clock:** a one-minute timer ended on time with the app in the background, as a notification, and the ringing page opened with the app.
+- **Weather:** a live forecast from Open-Meteo.
+- **How:** through commands from `app/tool/stage.dart`, which send touches to the app. Not by a finger.
+- **Your own save:** the Halftone app already on that simulator was updated from 0.2 to 0.3. All 51 events and 5 documents were identical afterwards.
+
+| Fault seen | Fix |
+| --- | --- |
+| Seven buttons in the new apps could be heard but not pressed with a screen reader | One shared control, and a test that forbids the pattern |
+| The timer's "60" stood on a line of its own on an iPhone 17 | All seven share the width |
+| Names of cities broke in the world clock | The time stands next to the name, the difference below |
+| A duel board was wider than a very tall window | The width decides |
+| "10" touched the name on the boards, and names without a face were out of line | Room for two digits, initials for everyone |
+| Awards was a page of grey medals | Stickers that fill with colour |
+| Adding music encoded the whole film again | Only the sound is encoded |
+| The end card turned grey under some filters | It stays black |
+| The list of permissions left out the music library | Added, and every permission text names all apps that use it |
 
 ## What the tests cover
 
 - **The simulation:** all 15 jobs can be finished with what the game pays. The same event never counts twice. Deliveries arrive while the app is closed.
 - **Storage:** progress in a real database file survives closing and killing the app. A damaged file is reported and left alone. A backup restores everything, and a bad backup changes nothing.
 - **Every app by touch:** the main actions of each app, in its real interface.
-- **The list of apps:** exactly the 13 agreed apps, each with its own supplied icon. Every old link opens the right page, and a save from the 21-app version opens with nothing lost.
+- **The list of apps:** exactly the 19 apps, each with its own icon. Every old link opens the right page, and a save from the 21-app version opens with nothing lost.
+- **The new apps:** alarms and timers against a pretend iOS, a film from picking to saving with a pretend video writer, a duel lost, won and broken off, a hunt, a run on the street map and one on foot, and challenges paid once.
 - **Driver:** each kind of passenger gives five stars for the right driving and few for the wrong one. A ride survives closing the app and is paid once.
 - **Contacts:** adding, checking what was typed, searching, editing, marking and deleting, by touch.
-- **Layout:** 46 pages on a small phone with large text, a large phone and a tablet. Any overflow fails the test.
+- **Layout:** every page on a small phone with large text, a large phone and a tablet. Any overflow fails the test.
 - **First evening:** the introduction, the first two jobs, a delivery and a restart, only by touch.
 - **Camera with a fake device:** zoom, flash, switching, refusal, going to the background. It never opens twice.
 - **Song recognition:** each of the six tracks is recognised from its compressed file with noise added. Noise, silence and unknown tunes are not.
-- **Screen readers:** on every app's first page and the pages inside, each button has a role and an action, and nothing is read twice.
+- **Screen readers:** each button has a role and an action, and nothing is read twice.
 - **System alerts:** against a pretend iOS. An alert stays while the app is in the background, goes when you return, and opens its page.
 - **Supplied pictures:** the background is byte for byte the supplied file, every icon is see-through around its outline, and the inventory lists the same icon for each app as the code.
-- **Boundaries:** apps do not import each other, the simulated apps, including targets, botnet, feed and rides, cannot reach a network, and only one file opens connections.
+- **Boundaries:** apps do not import each other, the simulated apps cannot reach a network, and only one file opens connections.
 
 ## Version 0.2 in the simulator
 

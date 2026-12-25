@@ -71,9 +71,11 @@ All of it was made here on 24 December 2026, from 3D models written as code. No 
 | `jobs/` | 15 posters for Operations, printed from the scenes above | `finish.py` |
 | `covers/` | 6 covers for the bundled albums, artists and songs | `finish.py` |
 | `guide/` | 5 covers for lessons and the first page | `finish.py` |
-| `screens/` | 28 pictures of Halftone's own apps, for App Shop | `screens.py`. Make them again after changing an app |
+| `screens/` | 40 pictures of Halftone's own apps, for App Shop | `screens.py`. Make them again after changing an app |
 
 `render.swift` runs the models on the Mac's graphics chip, and `trace.metal` holds the shared light and materials. The diagrams in Guide, the home plan and the instruments in Sensors are drawn in code.
+
+Added for version 0.3, also made here: six tones for Clock in `app/assets/tones/`, the six icons above, and the 30 stickers in Awards, which are drawn in code.
 
 ## Missing
 
