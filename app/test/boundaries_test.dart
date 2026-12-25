@@ -137,4 +137,15 @@ void main() {
       );
     }
   });
+
+  test('a button that hides its contents from a screen reader can still be pressed', () {
+    final open = RegExp(r'Semantics\((.*?)child:', dotAll: true);
+    for (final f in files) {
+      for (final m in open.allMatches(f.readAsStringSync())) {
+        final head = m[1]!;
+        if (!head.contains('button: true') || !head.contains('excludeSemantics: true')) continue;
+        expect(head, contains('onTap'), reason: '${f.path}: $head');
+      }
+    }
+  });
 }

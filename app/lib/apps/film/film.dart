@@ -93,27 +93,22 @@ class _Shelf extends ConsumerWidget {
                   onTap: () => context.push('/app/film/${f.id}'),
                   child: Row(
                     children: [
-                      SizedBox(
-                        height: 116,
-                        width: 150,
-                        child: Center(
-                          child: AspectRatio(
-                            aspectRatio: f.shape.aspect,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: switch (photos
-                                  .where((p) => p.id == f.shots.firstOrNull?.photo)
-                                  .firstOrNull) {
-                                final p? => Image.file(
-                                  ref.read(filesProvider).of(p),
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 400,
-                                  excludeFromSemantics: true,
-                                ),
-                                null => ColoredBox(color: l.raised),
-                              },
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: SizedBox(
+                          width: 104,
+                          height: 132,
+                          child: switch (photos
+                              .where((p) => p.id == f.shots.firstOrNull?.photo)
+                              .firstOrNull) {
+                            final p? => Image.file(
+                              ref.read(filesProvider).of(p),
+                              fit: BoxFit.cover,
+                              cacheHeight: 400,
+                              excludeFromSemantics: true,
                             ),
-                          ),
+                            null => ColoredBox(color: l.raised),
+                          },
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -296,43 +291,38 @@ Future<List<String>?> pickShots(BuildContext context, WidgetRef ref, {int most =
               itemCount: math.min(all.length, 90),
               itemBuilder: (_, i) {
                 final p = all[i], n = picked.indexOf(p.id);
-                return Semantics(
-                  container: true,
-                  button: true,
+                return Press(
+                  'Photo ${i + 1}${n >= 0 ? ', number ${n + 1}' : ''}',
                   selected: n >= 0,
-                  label: 'Photo ${i + 1}${n >= 0 ? ', number ${n + 1}' : ''}',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    onTap: () {
-                      if (n < 0 && picked.length >= most) return ref.wrong();
-                      ref.tick();
-                      set(() => n >= 0 ? picked.removeAt(n) : picked.add(p.id));
-                    },
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        AnimatedPadding(
-                          duration: const Duration(milliseconds: 120),
-                          padding: EdgeInsets.all(n >= 0 ? 7 : 0),
-                          child: Image.file(files.of(p), fit: BoxFit.cover, cacheWidth: 300),
+                  onTap: () {
+                    if (n < 0 && picked.length >= most) return ref.wrong();
+                    ref.tick();
+                    set(() => n >= 0 ? picked.removeAt(n) : picked.add(p.id));
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AnimatedPadding(
+                        duration: const Duration(milliseconds: 120),
+                        padding: EdgeInsets.all(n >= 0 ? 7 : 0),
+                        child: Image.file(files.of(p), fit: BoxFit.cover, cacheWidth: 300),
+                      ),
+                      if (n >= 0)
+                        DecoratedBox(
+                          decoration: BoxDecoration(border: Border.all(color: l.accent, width: 4)),
                         ),
-                        if (n >= 0)
-                          DecoratedBox(
-                            decoration: BoxDecoration(border: Border.all(color: l.accent, width: 4)),
+                      if (n >= 0)
+                        Align(
+                          alignment: Alignment.topLeft,
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            color: l.accent,
+                            alignment: Alignment.center,
+                            child: Text('${n + 1}', style: l.title(20, const Color(0xFFFFFFFF))),
                           ),
-                        if (n >= 0)
-                          Align(
-                            alignment: Alignment.topLeft,
-                            child: Container(
-                              width: 32,
-                              height: 32,
-                              color: l.accent,
-                              alignment: Alignment.center,
-                              child: Text('${n + 1}', style: l.title(20, const Color(0xFFFFFFFF))),
-                            ),
-                          ),
-                      ],
-                    ),
+                        ),
+                    ],
                   ),
                 );
               },

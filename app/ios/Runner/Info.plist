@@ -84,7 +84,7 @@
 		<string>_halftone-duel._udp</string>
 	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Gallery saves a photo to your library when you ask it to.</string>
+	<string>Gallery and Director save a photo or film to your library when you ask them to.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

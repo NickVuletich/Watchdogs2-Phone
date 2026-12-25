@@ -62,6 +62,14 @@ void main() {
     for (final r in [
       'ops/targets', 'ops/circuits', 'ops/awards', 'research/botnet', 'scout/feed', 'scout/feed/moth', //
       'deck/find', 'crew/a1', 'crew/new', 'crew/pica', 'driver/history',
+      'clock/timer',
+      'clock/watch',
+      'clock/world',
+      'rivals/boards',
+      'rivals/log',
+      'rivals/same',
+      'rivals/kern', //
+      'dash/mission', 'dash/walk', 'dash/log', 'ghosts/hunt', 'guide/film',
     ]) {
       await p.open('/app/$r');
       check(r);

@@ -232,7 +232,10 @@ class _HuntPageState extends ConsumerState<HuntPage>
             else
               CustomPaint(painter: RoomPainter(v, _t)),
             Semantics(
-              label: 'The hunt. Tap a phantom to catch it',
+              container: true,
+              button: true,
+              label: 'The hunt. Throws the net at the middle of the screen',
+              onTap: () => _tap(_size.center(Offset.zero)),
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (d) => _tap(d.localPosition),

@@ -74,34 +74,28 @@ class _SheetState extends ConsumerState<_Sheet> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             for (var d = 1; d <= 7; d++)
-              Semantics(
-                container: true,
-                button: true,
+              Press(
+                weekdays[d - 1],
                 selected: _a.days.contains(d),
-                label: weekdays[d - 1],
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    ref.tick();
-                    final days = {..._a.days};
-                    if (!days.remove(d)) days.add(d);
-                    setState(() => _a = _a.copy(days: days));
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 140),
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _a.days.contains(d) ? l.text : l.raised,
-                    ),
-                    child: Text(
-                      weekdays[d - 1].substring(0, 1),
-                      textScaler: TextScaler.noScaling,
-                      style: l.strong(16, _a.days.contains(d) ? l.ground : l.text),
-                    ),
+                onTap: () {
+                  ref.tick();
+                  final days = {..._a.days};
+                  if (!days.remove(d)) days.add(d);
+                  setState(() => _a = _a.copy(days: days));
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _a.days.contains(d) ? l.text : l.raised,
+                  ),
+                  child: Text(
+                    weekdays[d - 1].substring(0, 1),
+                    textScaler: TextScaler.noScaling,
+                    style: l.strong(16, _a.days.contains(d) ? l.ground : l.text),
                   ),
                 ),
               ),

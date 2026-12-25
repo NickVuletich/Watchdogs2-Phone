@@ -645,6 +645,7 @@ class _StepRow extends StatelessWidget {
                               button: true,
                               label: 'Show ${placeById[s.place]!.name} on the map',
                               excludeSemantics: true,
+                              onTap: () => context.push('/app/atlas?place=${s.place}'),
                               child: InkButton(
                                 placeById[s.place]!.name,
                                 icon: Icons.place_sharp,

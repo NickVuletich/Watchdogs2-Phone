@@ -364,39 +364,35 @@ class _EditorPageState extends ConsumerState<EditorPage>
       child: Center(
         child: AspectRatio(
           aspectRatio: _f.shape.aspect,
-          child: Semantics(
-            container: true,
-            button: true,
-            label: _playing ? 'Pause' : 'Play the film',
-            excludeSemantics: true,
-            child: GestureDetector(
-              onTap: _making != null ? null : (_playing ? _pause : _play),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ClipRect(
-                    child: Filtered(
-                      _f.lens,
-                      Inks.all[ref.watch(prefsProvider).inks.clamp(0, Inks.all.length - 1)],
-                      child: CustomPaint(
-                        size: Size.infinite,
-                        painter: PicturesPainter(_f, _t, (id) => _pictures[id]),
-                      ),
+          child: Press(
+            _playing ? 'Pause' : 'Play the film',
+            onTap: _making != null ? null : (_playing ? _pause : _play),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ClipRect(
+                  child: Filtered(
+                    // The end card stays black, as in the video.
+                    _t < _f.picturesTime ? _f.lens : Lens.none,
+                    Inks.all[ref.watch(prefsProvider).inks.clamp(0, Inks.all.length - 1)],
+                    child: CustomPaint(
+                      size: Size.infinite,
+                      painter: PicturesPainter(_f, _t, (id) => _pictures[id]),
                     ),
                   ),
-                  ClipRect(child: CustomPaint(painter: WordsPainter(_f, _t))),
-                  if (!_playing && _making == null)
-                    Align(
-                      alignment: const Alignment(.9, .94),
-                      child: Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: l.accent),
-                        child: const Icon(Icons.play_arrow_sharp, size: 34, color: _paper),
-                      ),
+                ),
+                ClipRect(child: CustomPaint(painter: WordsPainter(_f, _t))),
+                if (!_playing && _making == null)
+                  Align(
+                    alignment: const Alignment(.9, .94),
+                    child: Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: l.accent),
+                      child: const Icon(Icons.play_arrow_sharp, size: 34, color: _paper),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -534,7 +530,7 @@ class _EditorPageState extends ConsumerState<EditorPage>
           style: l.body(16),
         ),
         const Spacer(),
-        InkButton('Stop', quiet: true, wide: true, onTap: () => _making?.stop()),
+        if (_done < 1) InkButton('Stop', quiet: true, wide: true, onTap: () => _making?.stop()),
       ],
     ),
   );

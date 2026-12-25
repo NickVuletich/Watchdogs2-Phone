@@ -127,27 +127,20 @@ class _TimerPageState extends ConsumerState<TimerPage> {
           },
         ),
         const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+        Row(
           children: [
             for (final m in const [1, 3, 5, 10, 15, 30, 60])
-              Semantics(
-                container: true,
-                button: true,
-                selected: m == n,
-                label: '$m minutes',
-                excludeSemantics: true,
-                child: GestureDetector(
+              Expanded(
+                child: Press(
+                  m == 1 ? '1 minute' : '$m minutes',
+                  selected: m == n,
                   onTap: () {
                     ref.tick();
                     setState(() => _minutes = m.toDouble());
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 140),
-                    width: 46,
-                    height: 46,
+                    height: 44,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: m == n ? l.text : l.surface),
                     child: Text(

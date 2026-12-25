@@ -108,31 +108,39 @@ class WorldPage extends ConsumerWidget {
                   children: [
                     // A dark face where it is night.
                     if (t.hour >= 6 && t.hour < 19)
-                      ClockDial(t, size: 66, seconds: false)
+                      ClockDial(t, size: 56, seconds: false)
                     else
                       ClockDial(
                         t,
-                        size: 66,
+                        size: 56,
                         seconds: false,
                         face: const Color(0xFF1F3042),
                         ink: const Color(0xFFFFFFFF),
                       ),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(c, style: l.title(23)),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Expanded(child: Text(c, style: l.title(23))),
+                              const SizedBox(width: 6),
+                              Text.rich(
+                                TextSpan(
+                                  text: clockText(t, h24: h24),
+                                  style: l.title(28),
+                                  children: [
+                                    if (!h24)
+                                      TextSpan(text: t.hour < 12 ? ' AM' : ' PM', style: l.title(14, l.mute)),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                           Text(_distance(t, now), style: l.small(13.5)),
-                        ],
-                      ),
-                    ),
-                    Text.rich(
-                      TextSpan(
-                        text: clockText(t, h24: h24),
-                        style: l.title(30),
-                        children: [
-                          if (!h24) TextSpan(text: t.hour < 12 ? ' AM' : ' PM', style: l.title(14, l.mute)),
                         ],
                       ),
                     ),

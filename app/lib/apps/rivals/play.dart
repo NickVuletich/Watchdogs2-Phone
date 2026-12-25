@@ -314,14 +314,6 @@ class _DuelPageState extends ConsumerState<DuelPage> with SingleTickerProviderSt
               ),
             ),
           ),
-        if (_count > 0 && d.round == 0)
-          Align(
-            alignment: Alignment.topLeft,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: IconTap(Icons.close_sharp, 'Leave the duel', onTap: _leave),
-            ),
-          ),
         if (d.winner != null)
           Center(
             child: Padding(
@@ -481,40 +473,34 @@ class _Half extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  Semantics(
-                    container: true,
-                    button: true,
-                    enabled: can,
-                    label: 'Surge, ${s.surges} ready. Turns two tiles of the other side',
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      onTap: onSurge,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 70,
-                        height: 78,
-                        decoration: ShapeDecoration(
-                          color: can ? bolt : const Color(0x33000000),
-                          shape: const SlantBorder(8),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.flash_on_sharp,
-                              size: 34,
-                              color: can ? const Color(0xFF14183A) : const Color(0x66FFFFFF),
+                  Press(
+                    'Surge, ${s.surges} ready. Turns two tiles of the other side',
+                    onTap: can ? onSurge : null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 70,
+                      height: 78,
+                      decoration: ShapeDecoration(
+                        color: can ? bolt : const Color(0x33000000),
+                        shape: const SlantBorder(8),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.flash_on_sharp,
+                            size: 34,
+                            color: can ? const Color(0xFF14183A) : const Color(0x66FFFFFF),
+                          ),
+                          Text(
+                            can ? '${s.surges}' : 'Surge',
+                            textScaler: TextScaler.noScaling,
+                            style: l.strong(
+                              can ? 17 : 13,
+                              can ? const Color(0xFF14183A) : const Color(0x99FFFFFF),
                             ),
-                            Text(
-                              can ? '${s.surges}' : 'Surge',
-                              textScaler: TextScaler.noScaling,
-                              style: l.strong(
-                                can ? 17 : 13,
-                                can ? const Color(0xFF14183A) : const Color(0x99FFFFFF),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -584,7 +570,11 @@ class _Other extends StatelessWidget {
           ),
           if (s case final s?) ...[
             const SizedBox(width: 16),
-            AspectRatio(aspectRatio: 1, child: BoardView(s, redSide)),
+            ConstrainedBox(
+              // On a very tall window the width decides, not the height.
+              constraints: BoxConstraints(maxWidth: math.max(120, MediaQuery.sizeOf(context).width - 160)),
+              child: AspectRatio(aspectRatio: 1, child: BoardView(s, redSide)),
+            ),
           ],
         ],
       ),

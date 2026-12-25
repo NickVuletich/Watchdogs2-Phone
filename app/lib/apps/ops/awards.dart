@@ -167,25 +167,19 @@ class _Award extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = Look.of(context), n = math.min(now, r.goal);
     final state = got ? 'Earned' : '${grouped(n)} of ${grouped(r.goal)}';
-    return Semantics(
-      container: true,
-      button: true,
-      label: '${r.name}. ${r.about}. $state',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => unawaited(_show(context, n)),
-        child: Column(
-          children: [
-            _sticker(r, got ? 1 : math.min(.98, n / r.goal), 112),
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(r.name, textAlign: TextAlign.center, style: l.title(18, got ? l.text : l.mute)),
-            ),
-            if (!got) Text(state, style: l.strong(13, l.mute)),
-          ],
-        ),
+    return Press(
+      '${r.name}. ${r.about}. $state',
+      onTap: () => unawaited(_show(context, n)),
+      child: Column(
+        children: [
+          _sticker(r, got ? 1 : math.min(.98, n / r.goal), 112),
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(r.name, textAlign: TextAlign.center, style: l.title(18, got ? l.text : l.mute)),
+          ),
+          if (!got) Text(state, style: l.strong(13, l.mute)),
+        ],
       ),
     );
   }

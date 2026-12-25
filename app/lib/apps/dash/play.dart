@@ -292,27 +292,22 @@ class _Pad extends StatelessWidget {
     final l = Look.of(context), turns = [for (final e in run.exits) e.turn];
     Widget arrow(int side) {
       final can = turns.any((t) => t * side > .35), on = run.wish == side;
-      return Semantics(
-        container: true,
-        button: true,
+      return Press(
+        side < 0 ? 'Turn left' : 'Turn right',
         selected: on,
-        label: side < 0 ? 'Turn left' : 'Turn right',
-        excludeSemantics: true,
-        child: GestureDetector(
-          onTap: () => onTurn(on ? 0 : side),
-          child: Container(
-            width: 84,
-            height: 84,
-            decoration: BoxDecoration(
-              color: on ? l.accent : const Color(0xCC1B1E25),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: on ? const Color(0xFF17191D) : l.line, width: 3),
-            ),
-            child: Icon(
-              side < 0 ? Icons.turn_left_sharp : Icons.turn_right_sharp,
-              size: 50,
-              color: on ? const Color(0xFF17191D) : l.text.withValues(alpha: can ? 1 : .35),
-            ),
+        onTap: () => onTurn(on ? 0 : side),
+        child: Container(
+          width: 84,
+          height: 84,
+          decoration: BoxDecoration(
+            color: on ? l.accent : const Color(0xCC1B1E25),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: on ? const Color(0xFF17191D) : l.line, width: 3),
+          ),
+          child: Icon(
+            side < 0 ? Icons.turn_left_sharp : Icons.turn_right_sharp,
+            size: 50,
+            color: on ? const Color(0xFF17191D) : l.text.withValues(alpha: can ? 1 : .35),
           ),
         ),
       );
@@ -353,6 +348,8 @@ class _Pad extends StatelessWidget {
                 label: 'Sprint. Press and hold',
                 value: '${(run.sprint * 100).round()}%',
                 excludeSemantics: true,
+                toggled: run.sprinting,
+                onTap: () => onSprint(!run.sprinting),
                 child: Listener(
                   onPointerDown: (_) => onSprint(true),
                   onPointerUp: (_) => onSprint(false),

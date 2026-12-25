@@ -53,6 +53,11 @@ final class Film: NSObject {
       outputSettings: [
         AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
         AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: w * h * 8],
+        AVVideoColorPropertiesKey: [
+          AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2,
+          AVVideoTransferFunctionKey: AVVideoTransferFunction_ITU_R_709_2,
+          AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2,
+        ],
       ])
     input.expectsMediaDataInRealTime = false
     adaptor = AVAssetWriterInputPixelBufferAdaptor(
@@ -122,33 +127,51 @@ final class Film: NSObject {
     }
   }
 
+  private static func track(_ mix: AVMutableComposition, _ from: AVURLAsset, _ kind: AVMediaType, _ length: CMTime)
+    async throws -> AVMutableCompositionTrack?
+  {
+    guard let source = try await from.loadTracks(withMediaType: kind).first,
+      let to = mix.addMutableTrack(withMediaType: kind, preferredTrackID: kCMPersistentTrackID_Invalid)
+    else { return nil }
+    let whole = try await from.load(.duration)
+    try to.insertTimeRange(CMTimeRange(start: .zero, duration: CMTimeMinimum(length, whole)), of: source, at: .zero)
+    return to
+  }
+
+  private static func export(
+    _ asset: AVAsset, _ preset: String, _ type: AVFileType, _ to: URL, _ levels: AVAudioMix? = nil
+  ) async -> Bool {
+    try? FileManager.default.removeItem(at: to)
+    guard let out = AVAssetExportSession(asset: asset, presetName: preset) else { return false }
+    out.outputURL = to
+    out.outputFileType = type
+    out.audioMix = levels
+    await out.export()
+    return out.status == .completed
+  }
+
   /// Picture and music in one file. The music fades out over the last second.
+  /// Only the sound is encoded again, the picture is copied as it is.
   private static func mix(_ film: URL, _ music: URL, _ target: URL) async throws -> Bool {
-    let picture = AVURLAsset(url: film), sound = AVURLAsset(url: music)
-    let mix = AVMutableComposition()
-    let length = try await picture.load(.duration)
-    guard let v = try await picture.loadTracks(withMediaType: .video).first,
-      let a = try await sound.loadTracks(withMediaType: .audio).first,
-      let vt = mix.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-      let at = mix.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-    else { return false }
-    let soundLength = try await sound.load(.duration)
-    try vt.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: v, at: .zero)
-    try at.insertTimeRange(
-      CMTimeRange(start: .zero, duration: CMTimeMinimum(length, soundLength)), of: a, at: .zero)
-    let level = AVMutableAudioMixInputParameters(track: at)
+    let picture = AVURLAsset(url: film), length = try await picture.load(.duration)
+    let faded = target.deletingPathExtension().appendingPathExtension("sound.m4a")
+    defer { try? FileManager.default.removeItem(at: faded) }
+
+    let sound = AVMutableComposition()
+    guard let part = try await track(sound, AVURLAsset(url: music), .audio, length) else { return false }
+    let level = AVMutableAudioMixInputParameters(track: part)
     let second = CMTime(seconds: 1.2, preferredTimescale: 600)
     level.setVolumeRamp(
       fromStartVolume: 1, toEndVolume: 0,
       timeRange: CMTimeRange(start: CMTimeSubtract(length, second), duration: second))
     let levels = AVMutableAudioMix()
     levels.inputParameters = [level]
-    guard let out = AVAssetExportSession(asset: mix, presetName: AVAssetExportPresetHighestQuality)
+    guard await export(sound, AVAssetExportPresetAppleM4A, .m4a, faded, levels) else { return false }
+
+    let whole = AVMutableComposition()
+    guard try await track(whole, picture, .video, length) != nil,
+      try await track(whole, AVURLAsset(url: faded), .audio, length) != nil
     else { return false }
-    out.outputURL = target
-    out.outputFileType = .mp4
-    out.audioMix = levels
-    await out.export()
-    return out.status == .completed
+    return await export(whole, AVAssetExportPresetPassthrough, .mp4, target)
   }
 }

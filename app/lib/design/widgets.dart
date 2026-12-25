@@ -529,6 +529,28 @@ class InkTabs extends ConsumerWidget {
   }
 }
 
+/// Something drawn that can be pressed. A screen reader hears [label] and can
+/// press it too, whatever is drawn inside.
+class Press extends StatelessWidget {
+  const Press(this.label, {super.key, required this.onTap, required this.child, this.selected});
+  final String label;
+  final VoidCallback? onTap;
+  final Widget child;
+  final bool? selected;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    enabled: onTap != null,
+    selected: selected,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child),
+  );
+}
+
 /// Icon button with a proper touch size and a name.
 class IconTap extends ConsumerWidget {
   const IconTap(

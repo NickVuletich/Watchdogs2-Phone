@@ -4,7 +4,7 @@
 import sys
 from PIL import Image
 src,out=sys.argv[1:3]
-names=[f'{a}_{n}' for a in 'atlas ops research wheels driver depot deck scout cam roll crew guide settings'.split() for n in (1,2)]+['ops_3','settings_3']
+names=[f'{a}_{n}' for a in 'atlas ops research wheels driver depot deck scout cam roll crew guide settings film rivals tasks clock ghosts dash'.split() for n in (1,2)]+['ops_3','settings_3']
 for n in names:
     im=Image.open(f"{src}/{'driver_a' if n=='driver_2' else n}.png").convert('RGB')
     k=im.width/402
