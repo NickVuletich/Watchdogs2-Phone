@@ -45,6 +45,11 @@ enum Ev {
   noticesRead,
   noticeCleared,
   rideDone,
+  dailyDone,
+  runDone,
+  huntDone,
+  duelDone,
+  filmMade,
 }
 
 /// What an event pays. Kept inside the event so replaying gives the same total.

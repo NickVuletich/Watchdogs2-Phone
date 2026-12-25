@@ -132,6 +132,9 @@ const _marks = <String, (IconData, int)>{
   'r_breaker': (Icons.electric_bolt_sharp, 1), 'r_perfect': (Icons.auto_awesome_sharp, 1),
   'r_research': (Icons.science_sharp, 4), 'r_tree': (Icons.account_tree_sharp, 4),
   'r_lessons': (Icons.menu_book_sharp, 1), 'r_reach': (Icons.campaign_sharp, 5),
+  'r_streak': (Icons.verified_sharp, 1), 'r_run': (Icons.directions_run_sharp, 6),
+  'r_run2': (Icons.timer_sharp, 6), 'r_hunt': (Icons.blur_on_sharp, 3),
+  'r_duel': (Icons.sports_mma_sharp, 2), 'r_film': (Icons.movie_sharp, 0),
   'r_reach2': (Icons.groups_sharp, 5), 'r_music': (Icons.headphones_sharp, 0),
 };
 

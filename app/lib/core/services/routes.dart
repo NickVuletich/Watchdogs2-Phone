@@ -115,6 +115,12 @@ class Streets {
     return best;
   }
 
+  /// The corner closest to [s], or null when none is within [within] metres.
+  Spot? cornerNear(Spot s, {double within = 200}) {
+    final n = _nodes[_nearest(s)];
+    return metresBetween(s.lat, s.lon, n.lat, n.lon) <= within ? n : null;
+  }
+
   /// Shortest way, or null when either end is far from every known street.
   /// [drive] prefers bigger roads and avoids paths.
   StreetRoute? find(Spot from, Spot to, {bool drive = false}) {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../content/catalogue.dart';
+import '../content/dailies.dart';
 import '../content/entities.dart';
 import '../content/operations.dart';
 import '../content/people.dart';
@@ -139,6 +140,14 @@ class World {
   final notices = <Notice>[]; // newest last
   final songs = <GameEvent>[];
   final _counts = <String, int>{};
+
+  /// What happened in the last eight days, for the daily challenges.
+  final recent = <GameEvent>[];
+
+  /// Collected challenges by day or week: '2026-06-01' -> ids.
+  final dailies = <String, Set<String>>{};
+  final runs = <GameEvent>[], hunts = <GameEvent>[], duels = <GameEvent>[];
+  int films = 0;
   int _announcedLevel = 1;
 
   int count(String type) => _counts[type] ?? 0;
@@ -214,6 +223,23 @@ class World {
     return null;
   }
 
+  /// Days in a row with all three challenges collected, up to [today]. Today
+  /// itself still counts as open.
+  int streak(DateTime today) {
+    var n = 0, d = dayOf(today);
+    bool full(DateTime d) => (dailies[dayKey(d)]?.length ?? 0) >= 3;
+    if (full(d)) n++;
+    for (d = DateTime(d.year, d.month, d.day - 1); full(d); d = DateTime(d.year, d.month, d.day - 1)) {
+      n++;
+    }
+    return n;
+  }
+
+  /// The highest [field] of [of], optionally of one [course].
+  int best(List<GameEvent> of, String field, {String? course}) => of
+      .where((e) => course == null || e.str('course') == course)
+      .fold(0, (n, e) => math.max(n, e.integer(field)));
+
   int get unread => notices.where((n) => !n.read).length;
 
   bool opAvailable(Operation o) => !opsDone.containsKey(o.id) && o.needs.every(opsDone.containsKey);
@@ -239,6 +265,9 @@ class World {
     keys += r.keys - e.integer('spendKeys');
     reach += r.reach;
     _bonusPoints += r.points;
+    recent
+      ..add(e)
+      ..removeWhere((o) => e.at.difference(o.at).inDays >= 8);
 
     switch (e.type) {
       case Ev.gameStarted:
@@ -333,6 +362,18 @@ class World {
             e.at,
           ),
         );
+      case Ev.dailyDone:
+        (dailies[e.str('day')] ??= {}).add(e.str('daily'));
+        final d = dailyById[e.str('daily')];
+        if (d != null) _notify(e, 'tasks', 'Collected: ${d.name}', r.label, '/app/tasks', quiet: true);
+      case Ev.runDone:
+        runs.add(e);
+      case Ev.huntDone:
+        hunts.add(e);
+      case Ev.duelDone:
+        duels.add(e);
+      case Ev.filmMade:
+        films++;
       case Ev.placeVisited:
         visited[e.str('place')] = e.at;
         if (!e.flag('sim')) realVisits++;

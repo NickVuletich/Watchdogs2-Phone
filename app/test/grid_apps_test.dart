@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:halftone/apps/ops/puzzle.dart';
+import 'package:halftone/core/model/puzzle.dart';
 import 'package:halftone/core/content/entities.dart';
 import 'package:halftone/core/services/actions.dart';
 import 'package:halftone/design/widgets.dart';

@@ -20,6 +20,11 @@ const appIcons = {
   'roll': 'gallery',
   // Drawn for this project, tools/make_new_icons.py.
   'clock': 'clock',
+  'tasks': 'tasks',
+  'film': 'film',
+  'rivals': 'rivals',
+  'ghosts': 'ghosts',
+  'dash': 'dash',
 };
 
 const background = AssetImage('assets/backgrounds/home.png');

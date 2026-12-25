@@ -4,6 +4,7 @@ import 'atlas/atlas.dart';
 import 'cam/cam.dart';
 import 'clock/clock.dart';
 import 'crew/crew.dart';
+import 'dash/dash.dart';
 import 'deck/deck.dart';
 import 'depot/depot.dart';
 import 'driver/driver.dart';
@@ -13,6 +14,7 @@ import 'research/research.dart';
 import 'roll/roll.dart';
 import 'scout/scout.dart';
 import 'settings/settings.dart';
+import 'tasks/tasks.dart';
 import 'wheels/wheels.dart';
 
 /// The one place that knows every app. [sub] is the second part of the link,
@@ -29,6 +31,8 @@ Widget buildApp(String id, String? sub, String? item, Map<String, String> q) => 
   'deck' => DeckApp(page: sub),
   'crew' => ContactsApp(page: sub, edit: item == 'edit'),
   'clock' => ClockApp(page: sub),
+  'tasks' => const TasksApp(),
+  'dash' => DashApp(page: sub),
   'depot' => DepotApp(app: sub),
   'guide' => GuideApp(page: sub),
   'settings' => SettingsApp(section: sub),

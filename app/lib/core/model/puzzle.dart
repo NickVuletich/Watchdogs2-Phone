@@ -10,8 +10,11 @@ int turned(int tile) => ((tile << 1) | (tile >> 3)) & 15;
 
 /// A circuit made from a random tree, then scrambled. It can always be solved.
 class Puzzle {
-  Puzzle(this.level) : size = (4 + (level - 1) ~/ 3).clamp(4, 8) {
-    final r = Random(level * 7919);
+  Puzzle(int level) : this.seeded(level, (4 + (level - 1) ~/ 3).clamp(4, 8), level * 7919);
+
+  /// The same [seed] gives the same board on every phone.
+  Puzzle.seeded(this.level, this.size, int seed) {
+    final r = Random(seed);
     final cells = size * size;
     source = (size ~/ 2) * size + size ~/ 2;
     solution = List.filled(cells, 0);

@@ -11,7 +11,7 @@ import '../../core/services/prefs.dart';
 import '../../design/look.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
-import 'puzzle.dart';
+import '../../core/model/puzzle.dart';
 
 const levels = 24;
 const _amp = Color(0xFFFFC02B), _spark = Color(0xFFFFF0B8);

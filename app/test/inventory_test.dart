@@ -19,7 +19,7 @@ void main() {
         'Maps', 'Operations', 'Research', 'Car Delivery', 'Driver', 'App Shop', 'Music', //
         'Camera', 'Gallery', 'Photo Scout', 'Guide', 'Contacts', 'Settings', //
         // Added in version 0.3, from the brief of 24 December 2026.
-        'Clock',
+        'Clock', 'Challenges', 'Director', 'Rivals', 'Phantoms', 'Street Run',
       },
     );
     expect(movedApps.keys.where(appById.containsKey), isEmpty);

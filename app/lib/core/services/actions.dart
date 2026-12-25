@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../content/catalogue.dart';
+import '../content/dailies.dart';
 import '../content/entities.dart';
 import '../content/places.dart';
 import '../content/research.dart';
@@ -213,6 +214,43 @@ extension GameActions on Game {
     );
     return fresh ? null : 'Checked in. It pays again tomorrow';
   }
+
+  /// How far [d] is, today or this week.
+  int dailyProgress(Daily d, {required bool weekly}) {
+    final t = now.toLocal(), from = weekly ? weekOf(t) : dayOf(t);
+    return d.progress(_w.recent.where((e) => !e.at.toLocal().isBefore(from)));
+  }
+
+  bool dailyCollected(Daily d, {required bool weekly}) =>
+      _w.dailies[weekly ? weekKey(now.toLocal()) : dayKey(now.toLocal())]?.contains(d.id) ?? false;
+
+  /// Challenges that are done and wait to be collected.
+  int get dailiesReady => [
+    for (final (list, weekly) in [(dailiesOf(now.toLocal()), false), (weekliesOf(now.toLocal()), true)])
+      for (final d in list)
+        if (!dailyCollected(d, weekly: weekly) && dailyProgress(d, weekly: weekly) >= d.goal) d,
+  ].length;
+
+  /// Each day in a row adds a tenth, up to half as much again.
+  double get streakBonus => math.min(.5, _w.streak(now.toLocal()) * .1);
+
+  Future<Reward?> collect(Daily d, {required bool weekly}) async {
+    if (dailyCollected(d, weekly: weekly) || dailyProgress(d, weekly: weekly) < d.goal) return null;
+    final key = weekly ? weekKey(now.toLocal()) : dayKey(now.toLocal());
+    final e = await perform(
+      Draft(Ev.dailyDone, {
+        'daily': d.id,
+        'day': key,
+        'reward': d.reward.scale(scrip: 1 + streakBonus).toJson(),
+      }, 'daily:$key:${d.id}'),
+    );
+    return e?.reward;
+  }
+
+  /// A finished game pays for its score, up to a limit, so that one long
+  /// evening does not empty App Shop.
+  Reward scorePay(int score, {int per = 40, int most = 60}) =>
+      Reward(signal: math.min(most ~/ 2, score ~/ (per * 2)), scrip: math.min(most, score ~/ per));
 
   String? installBlock(AppManifest a) {
     if (_w.isInstalled(a.id)) return 'Already installed';

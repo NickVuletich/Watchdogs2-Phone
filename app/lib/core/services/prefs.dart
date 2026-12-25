@@ -51,6 +51,9 @@ class Prefs {
 
   /// Music shows the songs of the phone's own library.
   bool get shelf => _get('shelf', false);
+
+  /// An alert every evening about the challenges of the day.
+  bool get dailyReminder => _get('dailyReminder', false);
   bool get debug => _get('debug', false);
 
   /// Maps shows the map file the user added.
