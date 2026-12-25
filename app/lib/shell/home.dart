@@ -23,6 +23,7 @@ import '../core/services/weather.dart';
 import '../design/icons.dart';
 import '../design/look.dart';
 import '../design/pictures.dart';
+import '../design/sky.dart';
 import '../design/tokens.dart';
 import '../design/widgets.dart';
 import 'centre.dart';
@@ -287,16 +288,6 @@ class _Shade extends StatelessWidget {
   );
 }
 
-IconData _skyIcon(int code, {required bool night}) => switch (Weather.skyOf(code)) {
-  Sky.clear => night ? Icons.nightlight_sharp : Icons.wb_sunny_sharp,
-  Sky.partly => night ? Icons.nights_stay_sharp : Icons.wb_cloudy_sharp,
-  Sky.cloud => Icons.cloud_sharp,
-  Sky.fog => Icons.foggy,
-  Sky.rain => Icons.water_drop_sharp,
-  Sky.snow => Icons.ac_unit_sharp,
-  Sky.storm => Icons.thunderstorm_sharp,
-};
-
 class _Sky extends ConsumerWidget {
   const _Sky({required this.compact});
   final bool compact;
@@ -308,7 +299,7 @@ class _Sky extends ConsumerWidget {
     int t(double c) => (p.celsius ? c : c * 9 / 5 + 32).round();
     final date = '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
     final big = compact ? 58.0 : 82.0;
-    final show = wx != null && p.weather;
+    final show = wx != null && (p.weather || wx.made);
     Widget day(String name, double hi, double lo) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -327,10 +318,7 @@ class _Sky extends ConsumerWidget {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       excludeFromSemantics: true,
-      onTap: () async {
-        final problem = await ref.read(weatherServiceProvider).refresh(force: true);
-        if (context.mounted) say(context, problem);
-      },
+      onTap: () => openLink(context, '/app/settings/weather'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
         child: LayoutBuilder(
@@ -388,7 +376,7 @@ class _Sky extends ConsumerWidget {
                         Row(
                           children: [
                             Icon(
-                              _skyIcon(wx.code, night: now.hour < 6 || now.hour > 19),
+                              skyIcon(wx.code, night: wx.nightAt(now)),
                               size: 23,
                               color: Hue.brass,
                               shadows: _edge,
@@ -396,7 +384,10 @@ class _Sky extends ConsumerWidget {
                             const SizedBox(width: 8),
                             Flexible(child: Text(Weather.words(wx.code), style: l.strong(18))),
                             const SizedBox(width: 8),
-                            Text(wx.local ? 'near you' : 'in San Francisco', style: l.body(16)),
+                            Text(
+                              wx.made ? 'in your own sky' : (wx.local ? 'near you' : 'in San Francisco'),
+                              style: l.body(16),
+                            ),
                           ],
                         ),
                     ],

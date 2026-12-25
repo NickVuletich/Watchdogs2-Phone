@@ -91,7 +91,14 @@ class Portrait extends StatelessWidget {
           child: ClipPath(
             clipper: ShapeBorderClipper(shape: shape),
             child: photo != null
-                ? Pic(photo!)
+                ? Image(
+                    image: photo!,
+                    fit: BoxFit.cover,
+                    width: size,
+                    height: size,
+                    gaplessPlayback: true,
+                    errorBuilder: (_, _, _) => ColoredBox(color: color),
+                  )
                 : face
                 ? Padding(
                     padding: EdgeInsets.fromLTRB(inset, inset * 1.3, inset, 0),

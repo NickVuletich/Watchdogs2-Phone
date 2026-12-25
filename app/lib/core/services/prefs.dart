@@ -41,6 +41,9 @@ class Prefs {
   bool get localWeather => _get('localWeather', false);
   bool get weather => _get('weather', true);
 
+  /// The name of a sky that is played instead of the forecast.
+  String? get sky => _j['sky'] as String?;
+
   /// System notifications while the app is closed.
   bool get systemAlerts => _get('systemAlerts', false);
   bool get banners => _get('banners', true);
@@ -83,6 +86,19 @@ extension Buzz on WidgetRef {
 
   void thud() {
     if (read(prefsProvider).haptics) HapticFeedback.mediumImpact();
+  }
+
+  /// Something worked, needs care, or did not work.
+  void well() {
+    if (read(prefsProvider).haptics) HapticFeedback.successNotification();
+  }
+
+  void careful() {
+    if (read(prefsProvider).haptics) HapticFeedback.warningNotification();
+  }
+
+  void wrong() {
+    if (read(prefsProvider).haptics) HapticFeedback.errorNotification();
   }
 
   void slam() {

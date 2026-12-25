@@ -1,12 +1,22 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/content/people.dart';
 import '../../core/model/rules.dart';
 import '../../core/services/contacts.dart';
+import '../../core/services/files.dart';
 import '../../core/services/game.dart';
+import '../../core/services/photos.dart';
+import '../../core/services/position.dart';
 import '../../core/services/prefs.dart';
 import '../../design/look.dart';
 import '../../design/pictures.dart';
@@ -43,11 +53,29 @@ class _ContactsAppState extends ConsumerState<ContactsApp> {
     final fresh = unreadMessages(ref.watch(worldProvider));
     return AppPage(
       title: 'Contacts',
-      actions: [IconTap(Icons.person_add_sharp, 'Add a contact', onTap: () => context.push('/app/crew/new'))],
+      actions: [
+        IconTap(Icons.import_contacts_sharp, 'Bring in people from this phone', onTap: _bring),
+        IconTap(Icons.person_add_sharp, 'Add a contact', onTap: () => context.push('/app/crew/new')),
+      ],
       tabs: ['Contacts ${all.length}', fresh > 0 ? 'Messages, $fresh new' : 'Messages'],
       tab: _tab,
       onTab: (i) => setState(() => _tab = i),
       child: _tab == 1 ? const Messages() : _list(all),
+    );
+  }
+
+  Future<void> _bring() async {
+    final r = await ref.pickPeople();
+    if (!mounted) return;
+    if (r == null) return say(context, 'This device has no address book to pick from');
+    if (r.added + r.updated == 0) return;
+    ref.well();
+    setState(() => _tab = 0);
+    say(
+      context,
+      r.added == 0
+          ? (r.updated == 1 ? 'One contact is up to date' : '${r.updated} contacts are up to date')
+          : (r.added == 1 ? 'One person added' : '${r.added} people added'),
     );
   }
 
@@ -118,13 +146,16 @@ class _ContactsAppState extends ConsumerState<ContactsApp> {
                   Text('Your own people', style: l.title(23, Hue.ink)),
                   const SizedBox(height: 6),
                   Text(
-                    'You have not added anyone yet. Contacts stay on this phone; this app does not read your phone\'s address book.',
+                    'Pick people from your address book, or write them down here. Only the ones you pick come in, and they stay on this phone.',
                     style: l.body(15, _cardMute),
                   ),
                   const SizedBox(height: 14),
+                  InkButton('Pick from this phone', icon: Icons.import_contacts_sharp, onTap: _bring),
+                  const SizedBox(height: 10),
                   InkButton(
-                    'Add a contact',
+                    'Write a new one',
                     icon: Icons.person_add_sharp,
+                    quiet: true,
                     onTap: () => context.push('/app/crew/new'),
                   ),
                 ],
@@ -161,6 +192,12 @@ class _ContactsAppState extends ConsumerState<ContactsApp> {
     }
     return [for (final e in by.entries) (e.key, e.value)];
   }
+}
+
+extension on WidgetRef {
+  /// Their picture, when they have one.
+  ImageProvider? faceOf(Contact c) =>
+      c.photo == null ? null : ResizeImage(FileImage(read(filesProvider).photo(c.photo!)), width: 360);
 }
 
 const _card = Color(0xFFFBF3E2), _cardLine = Color(0xFFE6D9BD), _cardMute = Color(0xFF675C45);
@@ -309,7 +346,7 @@ class _Star extends ConsumerWidget {
           width: 84,
           child: Column(
             children: [
-              Portrait(c.name, colorOf(c.name), size: 76),
+              Portrait(c.name, colorOf(c.name), size: 76, photo: ref.faceOf(c)),
               const SizedBox(height: 7),
               Text(
                 c.name,
@@ -347,7 +384,7 @@ class _Line extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             children: [
-              Portrait(c.name, colorOf(c.name), size: 46),
+              Portrait(c.name, colorOf(c.name), size: 46, photo: ref.faceOf(c)),
               const SizedBox(width: 13),
               Expanded(
                 child: Column(
@@ -395,6 +432,59 @@ class _Page extends ConsumerWidget {
     if (!ok && context.mounted) say(context, 'No app on this device can do that');
   }
 
+  /// A message in the phone's own sheet, or in the messages app where there
+  /// is no sheet.
+  Future<void> _message(
+    BuildContext context,
+    WidgetRef ref, {
+    String? body,
+    List<File> files = const [],
+  }) async {
+    switch (await composeMessage([c.dial], body: body, files: files)) {
+      case Sent.sent:
+        ref.well();
+        if (context.mounted) say(context, 'Sent to ${c.name}');
+      case Sent.failed:
+        ref.wrong();
+        if (context.mounted) say(context, 'The message was not sent');
+      case Sent.cancelled:
+        break;
+      case Sent.none:
+        if (context.mounted) await _open(context, 'sms', c.dial);
+    }
+  }
+
+  Future<void> _where(BuildContext context, WidgetRef ref) async {
+    final fix = ref.read(positionProvider).fix;
+    if (fix == null) {
+      return say(context, 'Turn on your real position in Settings, Privacy');
+    }
+    final at = '${fix.lat.toStringAsFixed(5)},${fix.lon.toStringAsFixed(5)}';
+    await _message(context, ref, body: 'I am here: https://maps.apple.com/?ll=$at&q=$at');
+  }
+
+  Future<void> _photo(BuildContext context, WidgetRef ref) async {
+    final p = await pickPhoto(context, ref, 'Which photo?');
+    if (p != null && context.mounted) {
+      await _message(context, ref, files: [ref.read(filesProvider).of(p)]);
+    }
+  }
+
+  Future<void> _share(BuildContext context) async {
+    final box = context.findRenderObject()! as RenderBox;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(utf8.encode(c.vcard), mimeType: 'text/vcard', name: '${c.name}.vcf')],
+          fileNameOverrides: ['${c.name}.vcf'],
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & Size(box.size.width, 80),
+        ),
+      );
+    } on Object {
+      if (context.mounted) say(context, 'Sharing is not available here');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = Look.of(context), color = colorOf(c.name), on = Look.on(color);
@@ -434,7 +524,7 @@ class _Page extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(shape: BoxShape.circle, color: on),
-                          child: Portrait(c.name, color, size: 118),
+                          child: Portrait(c.name, color, size: 118, photo: ref.faceOf(c)),
                         ),
                         const SizedBox(height: 14),
                         Semantics(
@@ -448,7 +538,7 @@ class _Page extends ConsumerWidget {
                             children: [
                               if (c.phone.isNotEmpty) ...[
                                 _Way('Call', Icons.call_sharp, on, () => _open(context, 'tel', c.dial)),
-                                _Way('Message', Icons.sms_sharp, on, () => _open(context, 'sms', c.dial)),
+                                _Way('Message', Icons.sms_sharp, on, () => _message(context, ref)),
                               ],
                               if (c.email.isNotEmpty)
                                 _Way('Write', Icons.mail_sharp, on, () => _open(context, 'mailto', c.email)),
@@ -498,7 +588,13 @@ class _Page extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 16),
+                if (c.phone.isNotEmpty) ...[
+                  _Act(Icons.photo_sharp, 'Send a photo', () => _photo(context, ref)),
+                  _Act(Icons.near_me_sharp, 'Send where I am', () => _where(context, ref)),
+                ],
+                _Act(Icons.ios_share_sharp, 'Share this contact', () => _share(context)),
+                const SizedBox(height: 20),
                 Center(
                   child: InkButton(
                     'Delete contact',
@@ -522,6 +618,80 @@ class _Page extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One of your photos, or null.
+Future<Photo?> pickPhoto(BuildContext context, WidgetRef ref, String title) {
+  final all = ref.read(photosProvider), files = ref.read(filesProvider);
+  if (all.isEmpty) {
+    say(context, 'There are no photos in Gallery yet');
+    return Future.value();
+  }
+  return showInkSheet<Photo>(
+    context,
+    (c) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(title, style: Look.of(c).title(25)),
+        const SizedBox(height: 14),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 130,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+          ),
+          itemCount: math.min(all.length, 60),
+          itemBuilder: (_, i) => Semantics(
+            button: true,
+            label: 'Photo ${i + 1}',
+            child: GestureDetector(
+              onTap: () => Navigator.pop(c, all[i]),
+              child: Image.file(files.of(all[i]), fit: BoxFit.cover, cacheWidth: 300),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// One more thing to do with someone.
+class _Act extends ConsumerWidget {
+  const _Act(this.icon, this.name, this.onTap);
+  final IconData icon;
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = Look.of(context);
+    return Semantics(
+      container: true,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          ref.tick();
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Row(
+            children: [
+              const SizedBox(width: 6),
+              Icon(icon, size: 23, color: l.accent),
+              const SizedBox(width: 16),
+              Expanded(child: Text(name, style: l.strong(16.5))),
+              Icon(Icons.chevron_right_sharp, color: l.mute),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -580,6 +750,32 @@ class _EditState extends ConsumerState<_Edit> {
   late final _note = TextEditingController(text: widget.c?.note);
   bool _busy = false;
 
+  /// A new picture, kept until the contact is saved.
+  Uint8List? _face;
+  bool _noFace = false;
+
+  Future<void> _pickFace() async {
+    final p = await pickPhoto(context, ref, 'A picture of them');
+    if (p == null) return;
+    final bytes = await ref.read(filesProvider).of(p).readAsBytes();
+    // Small and square is enough for a face.
+    final src = await decodeImageFromList(bytes), side = math.min(src.width, src.height).toDouble();
+    final rec = ui.PictureRecorder();
+    Canvas(rec).drawImageRect(
+      src,
+      Rect.fromCenter(center: Offset(src.width / 2, src.height / 2), width: side, height: side),
+      const Rect.fromLTWH(0, 0, 480, 480),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final out = await rec.endRecording().toImage(480, 480);
+    final png = await out.toByteData(format: ui.ImageByteFormat.png);
+    if (!mounted) return;
+    setState(() {
+      _face = png!.buffer.asUint8List();
+      _noFace = false;
+    });
+  }
+
   @override
   void dispose() {
     for (final t in [_name, _phone, _email, _note]) {
@@ -593,16 +789,18 @@ class _EditState extends ConsumerState<_Edit> {
     if (no != null) return say(context, no);
     setState(() => _busy = true);
     final id = widget.c?.id ?? Game.newId();
-    await ref.saveContact(
-      Contact(
-        id,
-        name: _name.text.trim(),
-        phone: _phone.text.trim(),
-        email: _email.text.trim(),
-        note: _note.text.trim(),
-        favourite: widget.c?.favourite ?? false,
-      ),
+    final c = Contact(
+      id,
+      name: _name.text.trim(),
+      phone: _phone.text.trim(),
+      email: _email.text.trim(),
+      note: _note.text.trim(),
+      favourite: widget.c?.favourite ?? false,
+      photo: widget.c?.photo,
+      from: widget.c?.from,
     );
+    await ref.saveContact(c);
+    if (_face != null || _noFace) await ref.setFace(c, _face);
     if (!mounted) return;
     ref.thud();
     widget.c == null ? context.pushReplacement('/app/crew/$id') : context.pop();
@@ -615,6 +813,39 @@ class _EditState extends ConsumerState<_Edit> {
     child: ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       children: [
+        Row(
+          children: [
+            ListenableBuilder(
+              listenable: _name,
+              builder: (_, _) {
+                final n = _name.text.trim().isEmpty ? '?' : _name.text;
+                final old = widget.c == null || _noFace ? null : ref.faceOf(widget.c!);
+                return Portrait(n, colorOf(n), size: 84, photo: _face != null ? MemoryImage(_face!) : old);
+              },
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  InkButton('Choose a picture', quiet: true, onTap: _pickFace),
+                  if (_face != null || (widget.c?.photo != null && !_noFace)) ...[
+                    const SizedBox(height: 8),
+                    InkButton(
+                      'Remove it',
+                      quiet: true,
+                      onTap: () => setState(() {
+                        _face = null;
+                        _noFace = true;
+                      }),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
         for (final (label, field, hint, keys, caps) in [
           ('Name', _name, 'First and last name', TextInputType.name, TextCapitalization.words),
           ('Phone', _phone, 'Number', TextInputType.phone, TextCapitalization.none),

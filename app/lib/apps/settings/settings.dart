@@ -21,7 +21,6 @@ import '../../core/services/net.dart';
 import '../../core/services/photos.dart';
 import '../../core/services/position.dart';
 import '../../core/services/prefs.dart';
-import '../../core/services/weather.dart';
 import '../../design/art.dart';
 import '../../design/icons.dart';
 import '../../design/look.dart';
@@ -34,12 +33,14 @@ import 'group.dart';
 import 'home.dart';
 import 'home_control.dart';
 import 'sensors.dart';
+import 'weather_page.dart';
 
 const _blue = Color(0xFF1E6FD9), _green = Color(0xFF17885A), _violet = Color(0xFF6B4FD8);
 const _sections = [
   [
     ('look', 'Look', Icons.palette_sharp, Color(0xFFD9397F)),
     ('alerts', 'Alerts', Icons.notifications_sharp, Color(0xFFD94A2B)),
+    ('weather', 'Weather', Icons.wb_cloudy_sharp, Color(0xFF2B79C9)),
   ],
   [('privacy', 'Privacy', Icons.shield_sharp, _blue), ('check', 'Privacy check', Icons.policy_sharp, _blue)],
   [
@@ -53,12 +54,70 @@ const _sections = [
   ],
 ];
 
-class SettingsApp extends ConsumerWidget {
+/// Single settings that search finds, and the page they are on.
+const _index = [
+  ('Name', 'you'), ('Handle', 'you'), ('Wallpaper', 'look'), ('Icon order', 'look'), //
+  ('Photo filter colours', 'look'), ('Motion and animations', 'look'), ('24-hour clock', 'look'),
+  ('Banners', 'alerts'), ('System alerts and notifications', 'alerts'), ('Vibration and haptics', 'alerts'),
+  ('Alerts by app', 'alerts'), ('Forecast', 'weather'), ('Simulated sky', 'weather'),
+  ('Celsius and Fahrenheit', 'weather'), ('Real position and GPS', 'privacy'),
+  ('Permissions of apps', 'privacy'), ('Connections', 'privacy'), ('Leaked passwords', 'check'),
+  ('Strong passwords', 'check'),
+  ('Compass', 'sensors'),
+  ('Level', 'sensors'),
+  ('Pressure and height', 'sensors'),
+  ('Home Assistant and lights', 'home'), ('Save a backup', 'storage'), ('Restore a backup', 'storage'),
+  ('Map file', 'storage'), ('Used space', 'storage'), ('Version', 'about'), ('Credits and licences', 'about'),
+  ('Test tools', 'about'), ('Start again', 'reset'),
+];
+
+class SettingsApp extends ConsumerStatefulWidget {
   const SettingsApp({super.key, this.section});
   final String? section;
+  @override
+  ConsumerState<SettingsApp> createState() => _SettingsAppState();
+}
+
+class _SettingsAppState extends ConsumerState<SettingsApp> {
+  String _q = '';
+  String? get section => widget.section;
+
+  /// What fits the search, best first: pages, then single settings.
+  Widget _found(BuildContext context, Look l) {
+    final q = _q.trim().toLowerCase(),
+        pages = {
+          for (final g in _sections)
+            for (final s in g) s.$1: s,
+        };
+    final hits = [
+      for (final s in pages.values)
+        if (s.$2.toLowerCase().contains(q)) (s.$2, s.$1),
+      for (final (name, at) in _index)
+        if (name.toLowerCase().contains(q)) (name, at),
+    ];
+    if (hits.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+        child: Text('No setting by that name.', style: l.body(16, l.mute)),
+      );
+    }
+    return Group(inset: 50, [
+      for (final (name, at) in hits)
+        GroupRow(
+          name,
+          icon: pages[at]?.$3 ?? Icons.person_sharp,
+          color: pages[at]?.$4,
+          about: pages[at]?.$2 == name ? null : 'In ${pages[at]?.$2 ?? 'You'}',
+          onTap: () {
+            ref.tick();
+            context.push('/app/settings/$at');
+          },
+        ),
+    ]);
+  }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     switch (section) {
       case 'check':
         return const ExposurePage();
@@ -85,6 +144,7 @@ class SettingsApp extends ConsumerWidget {
               'you' => const _You(),
               'look' => const _Look(),
               'alerts' => const _Alerts(),
+              'weather' => const WeatherPage(),
               'privacy' => const _Privacy(),
               'storage' => const _Storage(),
               'about' => const _About(),
@@ -99,6 +159,9 @@ class SettingsApp extends ConsumerWidget {
     final now = <String, String>{
       'look': p.wallpaper == 6 ? 'Your photo' : 'Original',
       'alerts': p.banners ? 'On' : 'Off',
+      'weather': p.sky != null
+          ? 'Your own sky'
+          : (p.weather ? (p.localWeather ? 'Near you' : 'San Francisco') : 'Off'),
       'privacy': p.realPosition ? 'Position on' : 'Position off',
       'check': '${ref.watch(docsProvider('mirror'))['habits']?.length ?? 0} of ${habits.length}',
       'home': home.demo ? 'Demo flat' : 'Connected',
@@ -109,74 +172,87 @@ class SettingsApp extends ConsumerWidget {
       title: 'Settings',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
-          Semantics(
-            container: true,
-            button: true,
-            child: GestureDetector(
-              onTap: () {
-                ref.tick();
-                context.push('/app/settings/you');
-              },
-              child: Container(
-                height: 132,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(color: l.accent, borderRadius: BorderRadius.circular(20)),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: 2,
-                      bottom: 0,
-                      width: 126,
-                      height: 126,
-                      child: Pic(Art.person('you'), align: Alignment.bottomCenter),
-                    ),
-                    Positioned(
-                      left: 20,
-                      right: 132,
-                      top: 0,
-                      bottom: 0,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            p.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: l.title(30, _white),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '@${p.handle}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: l.body(15, _white),
-                          ),
-                          Text('Level ${w.level}', style: l.strong(15, _white)),
-                        ],
+          TextField(
+            style: l.body(16.5),
+            autocorrect: false,
+            textInputAction: TextInputAction.search,
+            decoration: inkField(context, 'Find a setting', prefix: Icon(Icons.search_sharp, color: l.mute)),
+            onChanged: (v) => setState(() => _q = v),
+          ),
+          const SizedBox(height: 14),
+          if (_q.trim().isNotEmpty)
+            _found(context, l)
+          else ...[
+            Semantics(
+              container: true,
+              button: true,
+              child: GestureDetector(
+                onTap: () {
+                  ref.tick();
+                  context.push('/app/settings/you');
+                },
+                child: Container(
+                  height: 132,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(color: l.accent, borderRadius: BorderRadius.circular(20)),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 2,
+                        bottom: 0,
+                        width: 126,
+                        height: 126,
+                        child: Pic(Art.person('you'), align: Alignment.bottomCenter),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        left: 20,
+                        right: 132,
+                        top: 0,
+                        bottom: 0,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              p.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: l.title(30, _white),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '@${p.handle}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: l.body(15, _white),
+                            ),
+                            Text('Level ${w.level}', style: l.strong(15, _white)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 18),
-          for (final g in _sections)
-            Group(inset: 50, [
-              for (final s in g)
-                GroupRow(
-                  s.$2,
-                  icon: s.$3,
-                  color: s.$4,
-                  value: now[s.$1],
-                  onTap: () {
-                    ref.tick();
-                    context.push('/app/settings/${s.$1}');
-                  },
-                ),
-            ]),
+            const SizedBox(height: 18),
+            for (final g in _sections)
+              Group(inset: 50, [
+                for (final s in g)
+                  GroupRow(
+                    s.$2,
+                    icon: s.$3,
+                    color: s.$4,
+                    value: now[s.$1],
+                    onTap: () {
+                      ref.tick();
+                      context.push('/app/settings/${s.$1}');
+                    },
+                  ),
+              ]),
+          ],
         ],
       ),
     );
@@ -386,9 +462,8 @@ class _Look extends ConsumerWidget {
             MotionLevel.off => 'Nothing moves by itself.',
           }, style: l.small(14)),
         ),
-        Group(title: 'Units', [
+        Group(title: 'Clock', [
           InkSwitch('24-hour clock', value: p.clock24, onChanged: (v) => set('clock24', v)),
-          InkSwitch('Celsius', value: p.celsius, onChanged: (v) => set('celsius', v)),
         ]),
       ],
     );
@@ -526,7 +601,7 @@ class _Privacy extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 22),
-        Group(title: 'Position and weather', [
+        Group(title: 'Position', [
           InkSwitch(
             'Use my real position',
             about: 'Off means you move through the city by travelling in Maps.',
@@ -538,22 +613,10 @@ class _Privacy extends ConsumerWidget {
               }
             },
           ),
-          InkSwitch(
+          GroupRow(
             'Weather',
-            about: 'Asks open-meteo.com for the forecast.',
-            value: p.weather,
-            onChanged: (v) => set('weather', v),
-          ),
-          InkSwitch(
-            'Weather where I am',
-            about: 'Sends your position rounded to about ten kilometres. Off means San Francisco.',
-            value: p.localWeather,
-            onChanged: p.weather
-                ? (v) async {
-                    await set('localWeather', v);
-                    unawaited(ref.read(weatherServiceProvider).refresh(force: true));
-                  }
-                : null,
+            about: 'Where the forecast comes from.',
+            onTap: () => context.push('/app/settings/weather'),
           ),
         ]),
         Group(title: 'What apps may ask for', inset: 46, [
