@@ -1,0 +1,32 @@
+name: phase0
+description: "Phase 0 throwaway tests. Not the product."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  battery_plus: ^7.1.2
+  camera: ^0.12.2
+  flutter:
+    sdk: flutter
+  flutter_local_notifications: ^23.2.0
+  geolocator: ^14.2.0
+  maplibre: ^0.5.0
+  material_ui: ^1.1.0
+  path_provider: ^2.1.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/halftone.frag
+    - shaders/lens.frag
+  assets:
+    - assets/sf.pmtiles
+    - assets/glyphs/Noto Sans Regular/
